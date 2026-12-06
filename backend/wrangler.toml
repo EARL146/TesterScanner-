@@ -1,0 +1,13 @@
+name = "testerscan-assessment"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGIN = "https://testerscan.me"
+
+# Cloudflare KV binding for assessment rate limits
+[[kv_namespaces]]
+binding = "SCAN_LIMITS"
+id = "89ea3c563c19403f85d28a259fec3f88"
+preview_id = "4991d15fd36047b58fd0b169860381b3"

@@ -1,0 +1,6 @@
+# PayPal REST API credentials (https://developer.paypal.com/dashboard/ -> Apps & Credentials)
+# Use PAYPAL_MODE=sandbox while testing, then switch to PAYPAL_MODE=live with your Live keys.
+PAYPAL_MODE=sandbox
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
+PAYPAL_PRO_PRICE_USD=5.00

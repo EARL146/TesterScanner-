@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Redirecting…</title>
+    <script>
+      (function () {
+        var l = window.location;
+        var route = l.pathname.replace(/\\+/g, '/').replace(/^\/+/, '/').replace(/\/+$/, '') || '/';
+        var extra = l.search ? '&' + l.search.slice(1) : '';
+        l.replace(l.protocol + '//' + l.host + '/?p=' + encodeURIComponent(route) + extra + l.hash);
+      })();
+    </script>
+  </head>
+  <body></body>
+</html>
