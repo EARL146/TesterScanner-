@@ -1,3 +1,5 @@
+#This project is open-source and free to use under the MIT License.
+
 # TesterScan
 
 TesterScan is a read-only website security assessment experience built with React and Vite. It gives website owners a concise snapshot of public HTTPS behavior, common response headers, and DNS records.
