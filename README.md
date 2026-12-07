@@ -1,4 +1,4 @@
-# This project is open-source and free to use under the <h1>MIT License</h1>.
+# This project is open-source and free to use under the MIT License.
 
 # TesterScan
 
