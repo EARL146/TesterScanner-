@@ -55,12 +55,14 @@
 .mobile-fullscreen-menu { display: none; }
 
 .hero {
+  box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, .86fr) minmax(440px, 1.14fr);
   align-items: center;
   gap: clamp(30px, 4vw, 60px);
   min-height: calc(100vh - 68px);
   min-height: calc(100svh - 68px);
+  min-height: calc(100dvh - 68px);
   padding-top: clamp(24px, 3.2vh, 44px);
   padding-bottom: clamp(32px, 4.4vh, 56px);
 }
@@ -141,19 +143,47 @@
   color: #7c8280;
 }
 .hero-metrics__value {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   color: #f7f8f6;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -.015em;
   font-variant-numeric: tabular-nums;
 }
-.hero-metrics__value--tick {
-  animation: heroMetricTick .32s cubic-bezier(.22, 1, .36, 1);
+.hero-odometer {
+  display: inline-flex;
+  align-items: center;
+  height: 1.25em;
+  overflow: hidden;
+  vertical-align: middle;
 }
-@keyframes heroMetricTick {
-  0% { opacity: .45; transform: translateY(4px); }
-  100% { opacity: 1; transform: translateY(0); }
+.hero-odometer__slot {
+  display: inline-block;
+  height: 1.25em;
+  overflow: hidden;
+  line-height: 1.25em;
+}
+.hero-odometer__reel {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  transition: transform 1150ms cubic-bezier(.16, 1, .3, 1);
+}
+.hero-odometer__digit {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+  text-align: center;
+}
+.hero-odometer__sep {
+  display: inline-block;
+  line-height: 1.25em;
+}
+.hero-odometer.is-settled {
+  text-shadow: 0 0 12px rgba(255, 255, 255, .18);
+  transition: text-shadow .5s ease;
 }
 .hero-metrics__label {
   color: #888e8c;
