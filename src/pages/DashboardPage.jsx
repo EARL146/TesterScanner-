@@ -16,7 +16,7 @@ function RecentAssessments({ reports }) {
   </tbody></table></div>;
 }
 
-export default function DashboardPage({ reports, onAssess, isScanning, scanError, saved }) {
+export default function DashboardPage({ reports, onAssess, isScanning, scanError, saved, user = null, domainsScannedCount = 0 }) {
   useEffect(() => {
     const focusAssessment = () => {
       document.getElementById('new-assessment')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -27,6 +27,7 @@ export default function DashboardPage({ reports, onAssess, isScanning, scanError
   }, []);
   const uniqueSites = useMemo(() => new Set(reports.map((report) => report.host)).size, [reports]);
   const observedFindings = useMemo(() => reports.reduce((total, report) => total + (report.summary?.issueCount ?? report.issues?.length ?? 0), 0), [reports]);
+  const totalRuns = user?.id ? Math.max(reports.length, Number(domainsScannedCount || 0)) : reports.length;
   const lastRun = reports[0]?.assessedAt ? formatDate(reports[0].assessedAt) : 'No completed assessment';
 
   return <>
@@ -37,7 +38,7 @@ export default function DashboardPage({ reports, onAssess, isScanning, scanError
     </section>
 
     <section className="stats-grid" aria-label="Assessment statistics">
-      <StatCard icon={Activity} label="Assessments run" value={reports.length} note={reports.length ? `${reports.length} saved in this browser` : 'No reports saved yet'} />
+      <StatCard icon={Activity} label="Assessments run" value={totalRuns} note={totalRuns ? (user?.id ? `${reports.length} saved to your account` : `${reports.length} saved in this browser`) : 'No reports saved yet'} />
       <StatCard icon={Globe2} label="Websites assessed" value={uniqueSites} note={uniqueSites ? 'Unique public domains' : 'No domains assessed yet'} tone="blue" />
       <StatCard icon={ShieldAlert} label="Observed findings" value={observedFindings} note={observedFindings ? 'Across saved reports' : 'No findings recorded yet'} tone="amber" />
       <StatCard icon={ShieldCheck} label="Latest assessment" value={reports.length ? 'Complete' : '—'} note={lastRun} tone="green" />

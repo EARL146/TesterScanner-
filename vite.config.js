@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 function createMemoryKv() {
@@ -28,6 +28,42 @@ function createMemoryKv() {
   };
 }
 
+function createMemoryDoNamespace(getDoClass) {
+  const instances = new Map();
+  return {
+    idFromName(name) {
+      return String(name);
+    },
+    get(id) {
+      const key = String(id);
+      if (!instances.has(key)) {
+        const storageMap = new Map();
+        const state = {
+          storage: {
+            async get(k) {
+              return storageMap.has(k) ? structuredClone(storageMap.get(k)) : undefined;
+            },
+            async put(k, v) {
+              storageMap.set(k, structuredClone(v));
+            },
+            async delete(k) {
+              return storageMap.delete(k);
+            }
+          }
+        };
+        const DoClass = getDoClass();
+        instances.set(key, new DoClass(state, {}));
+      }
+      const instance = instances.get(key);
+      return {
+        fetch(url, init) {
+          return instance.fetch(new Request(url, init));
+        }
+      };
+    }
+  };
+}
+
 function readLocalWorkerVars() {
   const varsPath = fileURLToPath(new URL('./backend/.dev.vars', import.meta.url));
   const vars = {};
@@ -51,8 +87,73 @@ function readLocalWorkerVars() {
   return vars;
 }
 
+function createLocalD1() {
+  let dbPromise = null;
+  async function getSqlite() {
+    if (!dbPromise) {
+      dbPromise = (async () => {
+        const { DatabaseSync } = await import('node:sqlite');
+        const sqlite = new DatabaseSync(':memory:');
+        const migrationsDir = fileURLToPath(new URL('./backend/migrations', import.meta.url));
+        const files = fs.readdirSync(migrationsDir).filter((name) => name.endsWith('.sql')).sort();
+        for (const file of files) {
+          sqlite.exec(fs.readFileSync(`${migrationsDir}/${file}`, 'utf8'));
+        }
+        return sqlite;
+      })().catch(() => null);
+    }
+    return dbPromise;
+  }
+
+  function makeStatement(sql, boundArgs = []) {
+    return {
+      bind(...args) {
+        return makeStatement(sql, args);
+      },
+      async first() {
+        const sqlite = await getSqlite();
+        if (!sqlite) return null;
+        const row = sqlite.prepare(sql).get(...boundArgs);
+        return row === undefined ? null : { ...row };
+      },
+      async all() {
+        const sqlite = await getSqlite();
+        if (!sqlite) return { results: [], success: false };
+        const results = sqlite.prepare(sql).all(...boundArgs).map((row) => ({ ...row }));
+        return { results, success: true };
+      },
+      async run() {
+        const sqlite = await getSqlite();
+        if (!sqlite) return { success: false, meta: { changes: 0, last_row_id: 0 } };
+        const info = sqlite.prepare(sql).run(...boundArgs);
+        return {
+          success: true,
+          meta: {
+            changes: Number(info.changes || 0),
+            last_row_id: Number(info.lastInsertRowid || 0)
+          }
+        };
+      }
+    };
+  }
+
+  return {
+    prepare(sql) {
+      return makeStatement(sql);
+    },
+    async batch(statements) {
+      const results = [];
+      for (const stmt of statements) results.push(await stmt.run());
+      return results;
+    }
+  };
+}
+
 function localAssessmentApi() {
   const kv = createMemoryKv();
+  const localDb = createLocalD1();
+  let doClassRef = null;
+  const contactDo = createMemoryDoNamespace(() => doClassRef);
   const workerEntry = fileURLToPath(new URL('./backend/src/index.js', import.meta.url));
 
   return {
@@ -88,7 +189,9 @@ function localAssessmentApi() {
           const hasBody = method !== 'GET' && method !== 'HEAD' && bodyBuffer.length > 0;
           const requestOrigin = headers.get('origin') || `${protocol}://${host}`;
           const devVars = readLocalWorkerVars();
-          const { default: worker } = await server.ssrLoadModule(workerEntry);
+          const workerMod = await server.ssrLoadModule(workerEntry);
+          const worker = workerMod.default;
+          doClassRef = workerMod.ContactOtpDurableObject;
           const webRequest = new Request(`${protocol}://${host}${req.url}`, {
             method,
             headers,
@@ -97,7 +200,7 @@ function localAssessmentApi() {
 
           const webResponse = await worker.fetch(
             webRequest,
-            { ...devVars, ALLOWED_ORIGIN: requestOrigin, SCAN_LIMITS: kv },
+            { ...devVars, ALLOWED_ORIGIN: requestOrigin, DB: localDb, SCAN_LIMITS: kv, CONTACT_OTP_DO: contactDo },
             {}
           );
 
@@ -122,11 +225,12 @@ function localAssessmentApi() {
 function productionCspPlugin() {
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "script-src 'self' https://accounts.google.com/gsi/client https://static.cloudflareinsights.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
+    "frame-src https://accounts.google.com/gsi/",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
-    "connect-src 'self' https:",
+    "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com",
+    "connect-src 'self' https: https://accounts.google.com/gsi/",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -156,16 +260,38 @@ function productionCspPlugin() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), localAssessmentApi(), productionCspPlugin()],
-  base: '/',
-  server: {
-    port: 3000,
-    open: true
-  },
-  build: {
-    outDir: 'dist',
-    assetsDir: 'assets',
-    sourcemap: false
-  }
+export default defineConfig(({ command, mode }) => {
+  const loaded = loadEnv(mode, process.cwd(), 'VITE_');
+  const effectiveApiUrl = process.env.VITE_SECURITY_API_URL ?? loaded.VITE_SECURITY_API_URL ?? '';
+  const isLocalApiInBuild = command === 'build' && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(effectiveApiUrl.trim());
+
+  return {
+    plugins: [react(), localAssessmentApi(), productionCspPlugin()],
+    base: '/',
+    ...(isLocalApiInBuild ? {
+      define: {
+        'import.meta.env.VITE_SECURITY_API_URL': JSON.stringify('')
+      }
+    } : {}),
+    server: {
+      port: 3000,
+      open: true,
+      headers: {
+        // Google Identity Services popup/FedCM mode requires popups allowed and no COEP isolation.
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+        'Cross-Origin-Embedder-Policy': 'unsafe-none'
+      }
+    },
+    preview: {
+      headers: {
+        'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+        'Cross-Origin-Embedder-Policy': 'unsafe-none'
+      }
+    },
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: false
+    }
+  };
 });

@@ -1,0 +1,46 @@
+# Isolated staging Worker for TikTok Login Kit testing.
+# This config deploys only to staging.testerscan.me and uses a separate D1/KV.
+name = "testerscan-assessment-staging"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
+
+[vars]
+ALLOWED_ORIGIN = "https://staging.testerscan.me"
+ADMIN_EMAIL = "earlypajo@gmail.com"
+MAIL_FROM = "TesterScan <noreply@testerscan.me>"
+GOOGLE_CLIENT_ID = "48208824159-u87p6fkbd3bomddpahgsve8klrmja2eo.apps.googleusercontent.com"
+TIKTOK_CLIENT_KEY = "sbawl2258jidhcq1px"
+TIKTOK_REDIRECT_URI = "https://staging.testerscan.me/api/auth/tiktok/callback"
+
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[routes]]
+pattern = "staging.testerscan.me"
+custom_domain = true
+
+[[kv_namespaces]]
+binding = "SCAN_LIMITS"
+id = "27c2870bbb31466e85833f7c6a0cc51e"
+
+[[durable_objects.bindings]]
+name = "CONTACT_OTP_DO"
+class_name = "ContactOtpDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ContactOtpDurableObject"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "testerscan-db-staging"
+database_id = "4a25eea8-3171-494c-b19e-75bc4c93aa23"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 3 * * *"]

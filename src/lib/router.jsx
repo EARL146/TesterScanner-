@@ -11,7 +11,11 @@ const KNOWN_ROUTES = new Set([
   '/history',
   '/reports',
   '/insights',
-  '/settings'
+  '/plans',
+  '/settings',
+  '/contact',
+  '/workspace/contact',
+  '/login'
 ]);
 
 const HASH_MAP = { '#overview': '/' };
@@ -24,8 +28,18 @@ function detectBasePath() {
   const pathname = window.location.pathname || '/';
   const clean = pathname.replace(/\/index\.html$/i, '').replace(/\/+$/, '');
   if (!clean) return '';
+  if (KNOWN_ROUTES.has(clean)) return '';
 
   const segments = clean.split('/').filter(Boolean);
+  const reportsIndex = segments.lastIndexOf('reports');
+  if (reportsIndex >= 0) {
+    const remaining = segments.length - reportsIndex - 1;
+    const isReportRoute = remaining === 1 || (remaining === 2 && segments[segments.length - 1] === 'pro');
+    if (isReportRoute) {
+      const prefix = segments.slice(0, reportsIndex).join('/');
+      return prefix ? `/${prefix}` : '';
+    }
+  }
   const last = `/${segments[segments.length - 1] || ''}`;
   if (KNOWN_ROUTES.has(last)) {
     const prefix = segments.slice(0, -1).join('/');
@@ -52,7 +66,7 @@ function normalizeRoute(rawPath) {
 function getInitialRoute() {
   if (typeof window === 'undefined') return '/';
 
-  // Restore app routes after a static host serves its 404 fallback (and preserve PayPal callback params).
+// Restore app routes after a static host serves its 404 fallback.
   const params = new URLSearchParams(window.location.search);
   const redirected = params.get('p');
   if (redirected) {
@@ -82,7 +96,11 @@ const ROUTE_TITLES = {
   '/history': 'Scan History — TesterScan',
   '/reports': 'Reports — TesterScan',
   '/insights': 'Security Insights — TesterScan',
-  '/settings': 'Settings — TesterScan'
+  '/plans': 'Upgrade Plan — TesterScan',
+  '/settings': 'Settings — TesterScan',
+  '/contact': 'Contact Us — TesterScan',
+  '/workspace/contact': 'Contact Us — TesterScan',
+  '/login': 'Sign in — TesterScan'
 };
 
 export function RouterProvider({ children }) {
@@ -119,7 +137,7 @@ export function RouterProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    document.title = path.startsWith('/reports/') ? 'Assessment Report — TesterScan' : (ROUTE_TITLES[path] || ROUTE_TITLES['/']);
+    document.title = path.endsWith('/pro') ? 'Pro Tools — TesterScan' : path.startsWith('/reports/') ? 'Assessment Report — TesterScan' : (ROUTE_TITLES[path] || ROUTE_TITLES['/']);
     const panel = document.getElementById('shell-panel');
     if (panel) panel.scrollTop = 0;
     window.scrollTo(0, 0);

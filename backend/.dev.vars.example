@@ -1,6 +1,29 @@
-# PayPal REST API credentials (https://developer.paypal.com/dashboard/ -> Apps & Credentials)
-# Use PAYPAL_MODE=sandbox while testing, then switch to PAYPAL_MODE=live with your Live keys.
-PAYPAL_MODE=sandbox
-PAYPAL_CLIENT_ID=
-PAYPAL_CLIENT_SECRET=
-PAYPAL_PRO_PRICE_USD=5.00
+
+# Automated QR Ph / GCash / Maya SMS payment verification
+# Set a strong random secret matching your Android SMS Forwarder X-Webhook-Secret header.
+WEBHOOK_SECRET=
+# Resend API key for payment confirmation emails (falls back to MAIL_API_KEY if unset).
+RESEND_API_KEY=
+
+# Contact Us Email & Gmail OTP Verification (Resend + Durable Objects)
+# Verify testerscan.me in Resend and use its generated DNS records before sending live mail.
+ADMIN_EMAIL=
+MAIL_FROM=TesterScan <no-reply@testerscan.me>
+MAIL_API_KEY=
+# Generate a unique random value of at least 32 characters. Keep it private.
+OTP_PEPPER=
+
+# Google OAuth Web client ID. This must match VITE_GOOGLE_CLIENT_ID in the
+# frontend .env file so the Worker can validate the Google sign-in audience.
+GOOGLE_CLIENT_ID=
+
+# TikTok Login Kit. Register this exact HTTPS callback in the TikTok app settings.
+# The first TikTok sign-in asks the user to verify a Gmail address to link the account.
+TIKTOK_CLIENT_KEY=
+TIKTOK_CLIENT_SECRET=
+TIKTOK_REDIRECT_URI=
+
+# Optional Upstash Redis REST for atomic rate-limit counters in Cloudflare Workers.
+# Leave blank to use the existing Cloudflare KV fallback.
+UPSTASH_REDIS_REST_URL=
+UPSTASH_REDIS_REST_TOKEN=

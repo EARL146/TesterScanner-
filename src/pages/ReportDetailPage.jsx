@@ -1,12 +1,20 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowLeft, ArrowDownToLine, Check, Clock3, ExternalLink, FileDown, Globe2, LockKeyhole,
+  ArrowLeft, ArrowDownToLine, Check, Clock3, ExternalLink, FileDown, LockKeyhole,
   Printer, ShieldAlert, ShieldCheck, Waypoints
 } from 'lucide-react';
 import { Link } from '../lib/router';
 import { EmptyState, PageHeader } from '../components/AppShell';
-import RemediationPackCard from '../components/RemediationPackCard';
-import { downloadAssessment, formatDate, riskTone, safeExternalUrl } from '../services/securityApi';
+import ProToolsPricing from '../components/ProToolsPricing';
+import ProToolsWorkspace from '../components/ProToolsWorkspace';
+import QrCheckoutModal from '../components/QrCheckoutModal';
+import {
+  downloadAssessment,
+  fetchBillingConfig,
+  formatDate,
+  riskTone,
+  safeExternalUrl
+} from '../services/securityApi';
 
 const headerNames = {
   'strict-transport-security': 'Strict-Transport-Security',
@@ -17,23 +25,128 @@ const headerNames = {
   'permissions-policy': 'Permissions-Policy'
 };
 
-function InfoRow({ label, value, hint }) {
-  return <div className="detail-row"><span>{label}</span><b>{value}</b>{hint && <small>{hint}</small>}</div>;
-}
-
 function DnsBlock({ title, records }) {
   return <div className="dns-block"><span>{title}</span>{records?.length ? <div className="dns-values">{records.map((record, index) => <code key={`${record}-${index}`}>{record}</code>)}</div> : <small>No record returned</small>}</div>;
 }
 
-export default function ReportDetailPage({ report, saved = true }) {
-  if (!report) return <section className="content-card report-not-found"><EmptyState icon={FileDown} title="Report not found in this browser" description="This report may have been cleared or saved in another browser. Assessment history stays local to the device where it was created." action={<Link className="button button--secondary" to="/history"><ArrowLeft size={15} /> Back to history</Link>} /></section>;
+export default function ReportDetailPage({
+  report,
+  saved = true,
+  onUpdateReport,
+  mode = 'report',
+  user = null,
+  activePlan = 'free',
+  activePlanMeta = null,
+  onPlanUnlocked
+}) {
+  const host = report?.host || '';
+  const reportId = report?.id || '';
+  const [checkoutPlan, setCheckoutPlan] = useState('');
+  const [paywallConfig, setPaywallConfig] = useState({
+    loaded: false,
+    enabled: true,
+    provider: 'qrph',
+    price: '290',
+    currency: 'PHP',
+    mode: 'live',
+    subscriptionPlans: {
+      pro: { enabled: true, price: '58', usdPrice: '1.00', currency: 'PHP', interval: 'month', reason: null },
+      max: { enabled: true, price: '290', usdPrice: '5.00', currency: 'PHP', interval: 'month', reason: null }
+    }
+  });
+
+  useEffect(() => {
+    let active = true;
+    fetchBillingConfig().then((data) => {
+      if (active) setPaywallConfig({ loaded: true, ...data });
+    });
+    return () => { active = false; };
+  }, []);
+
+  const handleSecretScanCompleted = useCallback((secretScan) => {
+    if (!report || !onUpdateReport) return;
+    onUpdateReport({ ...report, secretScan });
+  }, [onUpdateReport, report]);
+
+  const handleReportEnriched = useCallback((patch) => {
+    if (!report || !onUpdateReport || !patch || typeof patch !== 'object') return;
+    onUpdateReport({ ...report, ...patch });
+  }, [onUpdateReport, report]);
+
+  if (!report) return <section className="content-card report-not-found"><EmptyState icon={FileDown} title="Report not found" description="This report may have been cleared or belongs to another account." action={<Link className="button button--secondary" to="/history"><ArrowLeft size={15} /> Back to history</Link>} /></section>;
 
   const headers = report.http?.headers || [];
   const httpsOkay = Boolean(report.tls?.status === 'verified' || report.http?.httpsAvailable);
   const reportRiskTone = riskTone(report.risk);
 
+  if (mode === 'pro') {
+    // Strictly require verified paid plan from server session/order — never unlock via client URL flags.
+    const unlockedTier = activePlan === 'max' || activePlan === 'pro' ? activePlan : '';
+    const handleStartCheckout = (tier) => {
+      setCheckoutPlan(tier === 'max' ? 'max' : 'pro');
+    };
+    const handlePaid = (unlockData) => {
+      setCheckoutPlan('');
+      onPlanUnlocked?.(unlockData);
+    };
+
+    if (unlockedTier) {
+      return <>
+        <ProToolsWorkspace
+          report={report}
+          receipt={{
+            host,
+            tier: unlockedTier,
+            orderId: activePlanMeta?.orderId || null,
+            orderToken: activePlanMeta?.orderToken || null,
+            referenceNo: activePlanMeta?.referenceNo || null,
+            planExpiresAt: activePlanMeta?.planExpiresAt || null
+          }}
+          receiptVerified
+          verifyingReceipt={false}
+          tier={unlockedTier}
+          paywallConfig={paywallConfig}
+          requestedTier={checkoutPlan}
+          isProcessingPay={false}
+          statusNote=""
+          payError=""
+          previewMode={false}
+          onStartCheckout={handleStartCheckout}
+          onSecretScanCompleted={handleSecretScanCompleted}
+          onReportEnriched={handleReportEnriched}
+        />
+        <QrCheckoutModal
+          open={Boolean(checkoutPlan)}
+          plan={checkoutPlan || 'max'}
+          userEmail={user?.email || activePlanMeta?.email || ''}
+          onClose={() => setCheckoutPlan('')}
+          onPaid={handlePaid}
+        />
+      </>;
+    }
+
+    return <>
+      <ProToolsPricing
+        report={report}
+        paywallConfig={paywallConfig}
+        requestedTier={checkoutPlan}
+        isProcessingPay={false}
+        statusNote=""
+        payError=""
+        onStartCheckout={handleStartCheckout}
+      />
+      <QrCheckoutModal
+        open={Boolean(checkoutPlan)}
+        plan={checkoutPlan || 'pro'}
+        userEmail={user?.email || activePlanMeta?.email || ''}
+        onClose={() => setCheckoutPlan('')}
+        onPaid={handlePaid}
+      />
+    </>;
+  }
+
   return <>
-    <PageHeader eyebrow="REPORT / ASSESSMENT DETAIL" title="Assessment report" description={`${report.host} · ${formatDate(report.assessedAt)}`} action={<div className="report-actions"><button className="button button--secondary" onClick={() => downloadAssessment(report)}><ArrowDownToLine size={15} /> Download JSON</button><button className="icon-button print-button" onClick={() => window.print()} aria-label="Print report"><Printer size={16} /></button></div>} />
+    <PageHeader eyebrow="REPORT / ASSESSMENT DETAIL" title="Assessment report" description={`${report.host} · ${formatDate(report.assessedAt)}`} action={<div className="report-actions"><Link className="button button--secondary" to={`/reports/${encodeURIComponent(reportId)}/pro`}><ShieldCheck size={15} /> Pro tools</Link><button className="button button--secondary" onClick={() => downloadAssessment(report)}><ArrowDownToLine size={15} /> Download JSON</button><button className="icon-button print-button" onClick={() => window.print()} aria-label="Print report"><Printer size={16} /></button></div>} />
 
     <section className="report-summary-card">
       <div className="report-summary-card__main"><span className="report-summary-card__icon"><ShieldCheck size={21} /></span><div><span className="section-kicker">CONFIGURATION SNAPSHOT</span><h2>{report.host}</h2><a href={safeExternalUrl(report.url)} target="_blank" rel="noopener noreferrer">{report.url} <ExternalLink size={12} className="external-arrow" /></a></div></div>
@@ -61,8 +174,6 @@ export default function ReportDetailPage({ report, saved = true }) {
     <section className="findings-section"><div className="findings-heading"><div><span className="section-kicker">ASSESSMENT FINDINGS</span><h2>{report.issues?.length || 0} observations</h2><p>Each item below describes a specific response or DNS observation, not a confirmed vulnerability.</p></div><span className="findings-heading__scope"><ShieldCheck size={15} /> Evidence-based</span></div>
       {!report.issues?.length ? <div className="content-card"><EmptyState icon={ShieldCheck} title="No configured checks were recorded as missing" description="This is a limited configuration snapshot. It does not prove the website is free of security issues." /></div> : <div className="finding-list">{report.issues.map((issue) => <article className="finding-card" key={issue.id}><div className="finding-card__top"><div><span className="finding-category">{issue.category}</span><h3>{issue.title}</h3></div><span className={`severity-pill severity-pill--${issue.severity.toLowerCase()}`}><i />{issue.severity}</span></div><p>{issue.explanation}</p><div className="finding-evidence"><b>Observed evidence</b><span>{issue.evidence}</span></div><div className="finding-recommendation"><span className="recommendation-check"><Check size={13} /></span><div><b>Recommended next step</b><span>{issue.recommendation}</span></div></div></article>)}</div>}
     </section>
-
-    <RemediationPackCard report={report} />
 
     {!saved && <div className="report-save-warning"><ShieldAlert size={15} /><span>This report could not be saved in this browser. Download the JSON report to keep a copy.</span></div>}
     <div className="report-scope-note"><ShieldAlert size={16} /><div><b>Scope and limitations</b><p>{report.scope || 'This read-only assessment covers the homepage HTTP response and public DNS records only. It is not a penetration test, vulnerability audit, or guarantee of security.'}</p></div></div>

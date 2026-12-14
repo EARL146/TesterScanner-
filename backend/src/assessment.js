@@ -1,8 +1,18 @@
-const DNS_ENDPOINT = 'https://cloudflare-dns.com/dns-query';
-const MAX_REDIRECTS = 4;
-const REQUEST_TIMEOUT_MS = 8_000;
+import {
+  MAX_REDIRECTS,
+  REQUEST_TIMEOUT_MS,
+  displayUrl,
+  getDnsRecords,
+  isAllowedRedirectHost,
+  validateTarget
+} from './ssrf.js';
+import { getAuthenticatedUser } from './auth.js';
+import { parseBoundedJson } from './http.js';
+import { checkRateLimit, hasRateLimitStore } from './redisRateLimit.js';
+import { incrementDomainsScanned } from './stats.js';
+import { saveUserAssessmentToDb } from './userAssessments.js';
+
 const MAX_BODY_BYTES = 2_048;
-const DNS_TYPES = { A: 1, NS: 2, MX: 15, AAAA: 28, CAA: 257 };
 
 const HEADER_KEYS = [
   'strict-transport-security',
@@ -13,133 +23,235 @@ const HEADER_KEYS = [
   'permissions-policy'
 ];
 
-function isIpLiteral(host) {
-  return /^\d{1,3}(?:\.\d{1,3}){3}$/.test(host) || host.startsWith('[') || host.includes(':');
-}
+const EXTRA_HEADER_KEYS = [
+  'content-security-policy-report-only',
+  'server',
+  'x-powered-by',
+  'x-aspnet-version',
+  'x-generator',
+  'cf-ray',
+  'x-vercel-id',
+  'x-nf-request-id',
+  'x-amz-cf-id',
+  'via',
+  'x-served-by',
+  'access-control-allow-origin',
+  'access-control-allow-credentials'
+];
 
-function validateTarget(rawValue) {
-  const raw = String(rawValue || '').trim();
-  if (!raw || raw.length > 500) throw new Error('Enter a valid public website address.');
-
-  let url;
-  try {
-    url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(raw) ? raw : `https://${raw}`);
-  } catch {
-    throw new Error('Enter a valid public website address.');
+function readSetCookieHeaders(headers) {
+  if (!headers) return [];
+  if (typeof headers.getSetCookie === 'function') {
+    const list = headers.getSetCookie();
+    if (Array.isArray(list) && list.length) return list.slice(0, 12);
   }
+  const single = headers.get('set-cookie');
+  return single ? [single] : [];
+}
 
-  if (!['http:', 'https:'].includes(url.protocol)) {
-    throw new Error('Only HTTP and HTTPS websites can be assessed.');
+function parseCookieFlags(rawCookies = []) {
+  const items = [];
+  for (const raw of rawCookies.slice(0, 12)) {
+    const parts = String(raw || '').split(';').map((p) => p.trim()).filter(Boolean);
+    if (!parts.length) continue;
+    const eqIndex = parts[0].indexOf('=');
+    const name = (eqIndex > 0 ? parts[0].slice(0, eqIndex) : parts[0]).trim().slice(0, 80);
+    if (!name) continue;
+    const attrs = parts.slice(1);
+    const httpOnly = attrs.some((a) => /^httponly$/i.test(a));
+    const secure = attrs.some((a) => /^secure$/i.test(a));
+    const sameSiteAttr = attrs.find((a) => /^samesite\s*=/i.test(a));
+    const sameSite = sameSiteAttr ? sameSiteAttr.split('=')[1]?.trim() || '' : '';
+    const missingFlags = [];
+    if (!secure) missingFlags.push('Secure');
+    if (!httpOnly) missingFlags.push('HttpOnly');
+    if (!sameSite) missingFlags.push('SameSite');
+    items.push({
+      name,
+      httpOnly,
+      secure,
+      sameSite: sameSite || null,
+      missingFlags
+    });
   }
-  if (url.username || url.password) throw new Error('Website addresses cannot include a username or password.');
-  if (
-    (url.protocol === 'https:' && url.port && url.port !== '443') ||
-    (url.protocol === 'http:' && url.port && url.port !== '80')
-  ) {
-    throw new Error('For safety, assessments support the standard HTTP and HTTPS ports only.');
+  const insecureCount = items.filter((c) => c.missingFlags.length > 0).length;
+  return { count: items.length, insecureCount, items };
+}
+
+function parseHstsDetails(rawHeader) {
+  const raw = String(rawHeader || '').trim();
+  if (!raw) {
+    return {
+      present: false,
+      raw: '',
+      maxAge: null,
+      hasMinMaxAge: false,
+      includeSubDomains: false,
+      preload: false,
+      preloadReady: false
+    };
   }
-
-  const host = url.hostname.toLowerCase().replace(/\.$/, '');
-  const reservedSuffixes = ['localhost', 'local', 'internal', 'lan', 'home', 'test', 'invalid', 'example', 'onion'];
-  if (
-    isIpLiteral(host) ||
-    !host.includes('.') ||
-    host.length > 253 ||
-    reservedSuffixes.some((suffix) => host === suffix || host.endsWith(`.${suffix}`)) ||
-    host.split('.').some((label) => !/^(?!-)[a-z\d-]{1,63}(?<!-)$/.test(label))
-  ) {
-    throw new Error('Enter a public domain name. Local hosts and IP addresses are not supported.');
-  }
-
-  return { host, inputProtocol: url.protocol };
-}
-
-function isPublicIpv4(address) {
-  const parts = address.split('.').map(Number);
-  if (parts.length !== 4 || parts.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return false;
-  const [a, b, c] = parts;
-  if (
-    a === 0 || a === 10 || a === 127 || a >= 224 ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && (b === 168 || (b === 0 && (c === 0 || c === 2)) || (b === 88 && c === 99))) ||
-    (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
-    (a === 203 && b === 0 && c === 113)
-  ) return false;
-  return true;
-}
-
-function isPublicIpv6(address) {
-  const value = String(address).toLowerCase();
-  // Public global unicast addresses use the 2000::/3 allocation. Reject well-known
-  // documentation, benchmarking, Teredo (2001::/32), transition and unique-local blocks conservatively.
-  return /^[23][0-9a-f]{0,3}:/i.test(value) &&
-    !/^2001::/i.test(value) &&
-    !/^2001:(?:0?db8|0?0?2|0?0?10|0?000):/i.test(value) &&
-    !/^2002:/i.test(value);
-}
-
-function isPublicAddress(address) {
-  return address.includes(':') ? isPublicIpv6(address) : isPublicIpv4(address);
-}
-
-async function queryDns(host, type, signal) {
-  const endpoint = new URL(DNS_ENDPOINT);
-  endpoint.searchParams.set('name', host);
-  endpoint.searchParams.set('type', type);
-  const response = await fetch(endpoint, {
-    headers: { Accept: 'application/dns-json' },
-    signal
-  });
-  if (!response.ok) throw new Error('The DNS lookup service did not respond. Please try again.');
-  const data = await response.json();
-  return (Array.isArray(data.Answer) ? data.Answer : [])
-    .filter((record) => record.type === DNS_TYPES[type])
-    .map((record) => String(record.data || '').trim().slice(0, 512))
-    .filter(Boolean)
-    .slice(0, 8);
-}
-
-async function getDnsRecords(host, includeDetails = true) {
-  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const [a, aaaa] = await Promise.all([
-    queryDns(host, 'A', signal),
-    queryDns(host, 'AAAA', signal)
-  ]);
-  const addresses = [...a, ...aaaa];
-  if (!addresses.length) throw new Error('This domain does not currently resolve to a public address.');
-  if (addresses.some((address) => !isPublicAddress(address))) {
-    throw new Error('This domain resolves to a non-public address and cannot be assessed.');
-  }
-  if (!includeDetails) return { a, aaaa, ns: [], mx: [], caa: [] };
-
-  const optionalTypes = ['NS', 'MX', 'CAA'];
-  const optional = await Promise.all(optionalTypes.map(async (type) => {
-    try {
-      return [type, await queryDns(host, type, signal)];
-    } catch {
-      return [type, []];
-    }
-  }));
+  const maxAgeMatch = /\bmax-age\s*=\s*(\d+)/i.exec(raw);
+  const maxAge = maxAgeMatch ? Number.parseInt(maxAgeMatch[1], 10) : null;
+  const includeSubDomains = /\bincludesubdomains\b/i.test(raw);
+  const preload = /\bpreload\b/i.test(raw);
+  const hasMinMaxAge = Number.isFinite(maxAge) && maxAge >= 31_536_000;
   return {
-    a,
-    aaaa,
-    ns: optional.find(([type]) => type === 'NS')?.[1] || [],
-    mx: optional.find(([type]) => type === 'MX')?.[1] || [],
-    caa: optional.find(([type]) => type === 'CAA')?.[1] || []
+    present: true,
+    raw: raw.slice(0, 256),
+    maxAge: Number.isFinite(maxAge) ? maxAge : null,
+    hasMinMaxAge,
+    includeSubDomains,
+    preload,
+    preloadReady: Boolean(hasMinMaxAge && includeSubDomains && preload)
   };
 }
 
-function isAllowedRedirectHost(host, originalHost) {
-  const clean = host.toLowerCase().replace(/\.$/, '');
-  const original = originalHost.toLowerCase();
-  return clean === original || clean === `www.${original}` || original === `www.${clean}`;
+export function detectInfrastructure({ dns = {}, extraHeaders = {} } = {}) {
+  const nsList = (Array.isArray(dns?.ns) ? dns.ns : []).map((n) => String(n || '').toLowerCase());
+  const aList = (Array.isArray(dns?.a) ? dns.a : []).map((a) => String(a || '').trim());
+  const server = String(extraHeaders.server || '').trim();
+  const serverLower = server.toLowerCase();
+  const viaLower = String(extraHeaders.via || '').toLowerCase();
+  const signals = [];
+
+  if (extraHeaders['cf-ray'] || serverLower.includes('cloudflare') || nsList.some((n) => n.includes('cloudflare.com'))) {
+    if (extraHeaders['cf-ray']) signals.push('CF-Ray header');
+    if (serverLower.includes('cloudflare')) signals.push('Server: cloudflare');
+    if (nsList.some((n) => n.includes('cloudflare.com'))) signals.push('Cloudflare NS records');
+    return {
+      cdn: 'Cloudflare',
+      hosting: serverLower.includes('cloudflare') ? 'Cloudflare Edge / Proxy' : 'Origin behind Cloudflare',
+      server: server || 'cloudflare',
+      confidence: signals.length >= 2 || extraHeaders['cf-ray'] ? 'High' : 'Medium',
+      signals
+    };
+  }
+
+  if (extraHeaders['x-vercel-id'] || serverLower === 'vercel' || nsList.some((n) => n.includes('vercel-dns.com'))) {
+    if (extraHeaders['x-vercel-id']) signals.push('X-Vercel-Id header');
+    if (serverLower === 'vercel') signals.push('Server: Vercel');
+    if (nsList.some((n) => n.includes('vercel-dns.com'))) signals.push('Vercel DNS NS records');
+    return {
+      cdn: 'Vercel Edge Network',
+      hosting: 'Vercel',
+      server: server || 'Vercel',
+      confidence: 'High',
+      signals
+    };
+  }
+
+  if (extraHeaders['x-nf-request-id'] || serverLower.includes('netlify') || nsList.some((n) => n.includes('netlify'))) {
+    if (extraHeaders['x-nf-request-id']) signals.push('X-NF-Request-ID header');
+    if (serverLower.includes('netlify')) signals.push('Server: Netlify');
+    if (nsList.some((n) => n.includes('netlify'))) signals.push('Netlify NS records');
+    return {
+      cdn: 'Netlify Edge CDN',
+      hosting: 'Netlify',
+      server: server || 'Netlify',
+      confidence: 'High',
+      signals
+    };
+  }
+
+  if (extraHeaders['x-amz-cf-id'] || viaLower.includes('cloudfront')) {
+    if (extraHeaders['x-amz-cf-id']) signals.push('X-Amz-Cf-Id header');
+    if (viaLower.includes('cloudfront')) signals.push('Via: CloudFront');
+    return {
+      cdn: 'AWS CloudFront',
+      hosting: 'AWS',
+      server: server || 'CloudFront',
+      confidence: 'High',
+      signals
+    };
+  }
+
+  if (serverLower.includes('github.com') || aList.some((ip) => /^185\.199\.1(?:08|09|10|11)\./.test(ip))) {
+    if (serverLower.includes('github.com')) signals.push('Server: GitHub.com');
+    if (aList.some((ip) => /^185\.199\.1(?:08|09|10|11)\./.test(ip))) signals.push('GitHub Pages A records');
+    return {
+      cdn: 'Fastly (GitHub Pages)',
+      hosting: 'GitHub Pages',
+      server: server || 'GitHub.com',
+      confidence: 'High',
+      signals
+    };
+  }
+
+  if (extraHeaders['x-served-by'] || viaLower.includes('fastly')) {
+    signals.push(extraHeaders['x-served-by'] ? 'X-Served-By header' : 'Via: Fastly');
+    return {
+      cdn: 'Fastly',
+      hosting: 'Origin behind Fastly',
+      server: server || 'Fastly',
+      confidence: 'Medium',
+      signals
+    };
+  }
+
+  if (serverLower.includes('nginx')) {
+    return { cdn: 'None detected', hosting: 'Nginx origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
+  }
+  if (serverLower.includes('apache')) {
+    return { cdn: 'None detected', hosting: 'Apache origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
+  }
+  if (serverLower.includes('litespeed')) {
+    return { cdn: 'None detected', hosting: 'LiteSpeed origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
+  }
+
+  return {
+    cdn: 'None detected',
+    hosting: 'Custom / Undisclosed Origin',
+    server: server || 'Not disclosed',
+    confidence: 'Low',
+    signals: server ? [`Server: ${server}`] : []
+  };
 }
 
-function displayUrl(url) {
-  const parsed = new URL(url);
-  return `${parsed.origin}${parsed.pathname}`;
+function inspectExtraHttpChecks({ headers = {}, extraHeaders = {}, setCookies = [] }) {
+  const server = String(extraHeaders.server || '').trim();
+  const xPoweredBy = String(extraHeaders['x-powered-by'] || '').trim();
+  const xAspNetVersion = String(extraHeaders['x-aspnet-version'] || '').trim();
+  const xGenerator = String(extraHeaders['x-generator'] || '').trim();
+  const versionedServer = Boolean(server && /\/\d+(?:\.\d+)*/.test(server));
+  const disclosedHeaders = [];
+  if (versionedServer) disclosedHeaders.push(`Server: ${server}`);
+  if (xPoweredBy) disclosedHeaders.push(`X-Powered-By: ${xPoweredBy}`);
+  if (xAspNetVersion) disclosedHeaders.push(`X-AspNet-Version: ${xAspNetVersion}`);
+  if (xGenerator) disclosedHeaders.push(`X-Generator: ${xGenerator}`);
+
+  const cookies = parseCookieFlags(setCookies);
+  const hsts = parseHstsDetails(headers['strict-transport-security']);
+  const allowOrigin = String(extraHeaders['access-control-allow-origin'] || '').trim();
+  const allowCredentials = String(extraHeaders['access-control-allow-credentials'] || '').trim().toLowerCase() === 'true';
+  const wildcardDetected = allowOrigin === '*';
+
+  return {
+    techStackLeakage: {
+      server: server || null,
+      xPoweredBy: xPoweredBy || null,
+      xAspNetVersion: xAspNetVersion || null,
+      xGenerator: xGenerator || null,
+      versionedServer,
+      disclosed: disclosedHeaders.length > 0,
+      headers: disclosedHeaders
+    },
+    cookies,
+    hsts,
+    cors: {
+      allowOrigin: allowOrigin || null,
+      allowCredentials,
+      wildcardDetected
+    },
+    cspReportOnly: String(extraHeaders['content-security-policy-report-only'] || '').trim() || null
+  };
+}
+
+function extractResponseHeaderBundle(response) {
+  const headers = Object.fromEntries(HEADER_KEYS.map((key) => [key, response.headers.get(key) || '']));
+  const extraHeaders = Object.fromEntries(EXTRA_HEADER_KEYS.map((key) => [key, (response.headers.get(key) || '').slice(0, 512)]));
+  const setCookies = readSetCookieHeaders(response.headers);
+  return { headers, extraHeaders, setCookies };
 }
 
 async function fetchSiteHeaders(startUrl, originalHost) {
@@ -185,21 +297,38 @@ async function fetchSiteHeaders(startUrl, originalHost) {
         (next.protocol === 'http:' && next.port && next.port !== '80') ||
         !isAllowedRedirectHost(next.hostname, originalHost)
       ) {
-        redirects.push({ status: response.status, url: displayUrl(current.href), destination: 'External redirect not followed' });
-        const headers = Object.fromEntries(HEADER_KEYS.map((key) => [key, response.headers.get(key) || '']));
-        return { status: response.status, statusText: response.statusText, finalUrl: displayUrl(current.href), headers, redirects, durationMs, ok: true, dns };
+        const fromUrl = displayUrl(current.href);
+        redirects.push({
+          status: response.status,
+          from: fromUrl,
+          to: 'External redirect not followed',
+          url: fromUrl,
+          destination: 'External redirect not followed'
+        });
+        const { headers, extraHeaders, setCookies } = extractResponseHeaderBundle(response);
+        return { status: response.status, statusText: response.statusText, finalUrl: fromUrl, headers, extraHeaders, setCookies, redirects, durationMs, ok: true, dns };
       }
-      redirects.push({ status: response.status, url: displayUrl(current.href), destination: displayUrl(next.href) });
+      const fromUrl = displayUrl(current.href);
+      const toUrl = displayUrl(next.href);
+      redirects.push({
+        status: response.status,
+        from: fromUrl,
+        to: toUrl,
+        url: fromUrl,
+        destination: toUrl
+      });
       current = next;
       continue;
     }
 
-    const headers = Object.fromEntries(HEADER_KEYS.map((key) => [key, response.headers.get(key) || '']));
+    const { headers, extraHeaders, setCookies } = extractResponseHeaderBundle(response);
     return {
       status: response.status,
       statusText: response.statusText,
       finalUrl: displayUrl(current.href),
       headers,
+      extraHeaders,
+      setCookies,
       redirects,
       durationMs,
       ok: true,
@@ -207,10 +336,10 @@ async function fetchSiteHeaders(startUrl, originalHost) {
     };
   }
 
-  return { status: null, finalUrl: displayUrl(current.href), headers: {}, redirects, durationMs: null, ok: false, error: 'Redirect limit reached.' };
+  return { status: null, finalUrl: displayUrl(current.href), headers: {}, extraHeaders: {}, setCookies: [], redirects, durationMs: null, ok: false, error: 'Redirect limit reached.' };
 }
 
-function buildFindings({ httpsResult, httpResult, dns }) {
+function buildFindings({ httpsResult, httpResult, dns, extraChecks }) {
   const issues = [];
   const headers = httpsResult?.headers || {};
   const httpsAvailable = Boolean(httpsResult?.ok);
@@ -286,6 +415,45 @@ function buildFindings({ httpsResult, httpResult, dns }) {
       'Consider publishing CAA records to identify which certificate authorities may issue certificates for the domain.'
     );
   }
+  if (httpsAvailable && extraChecks?.hsts?.present && (!extraChecks.hsts.includeSubDomains || !extraChecks.hsts.hasMinMaxAge)) {
+    const missingParts = [];
+    if (!extraChecks.hsts.hasMinMaxAge) missingParts.push('max-age >= 31536000 (1 year)');
+    if (!extraChecks.hsts.includeSubDomains) missingParts.push('includeSubDomains');
+    add('hsts-incomplete', 'HSTS header is missing recommended hardening directives', 'Low', 'Transport security',
+      'Strict-Transport-Security is present, but it does not yet include recommended duration or subdomain coverage.',
+      `Observed Strict-Transport-Security: ${extraChecks.hsts.raw} (missing ${missingParts.join(' and ')}).`,
+      'After verifying all subdomains support HTTPS, strengthen HSTS to max-age=31536000; includeSubDomains (and optionally preload).'
+    );
+  }
+  if (httpsAvailable && extraChecks?.techStackLeakage?.disclosed) {
+    add('tech-stack-leakage', 'Server or framework version disclosed in HTTP headers', 'Low', 'Information disclosure',
+      'HTTP response headers reveal backend server or framework version details that assist passive fingerprinting.',
+      extraChecks.techStackLeakage.headers.join(' | '),
+      'Remove X-Powered-By / X-Generator headers and suppress detailed server version tokens in your web server or CDN.'
+    );
+  }
+  if (httpsAvailable && extraChecks?.cookies?.insecureCount > 0) {
+    const affected = extraChecks.cookies.items
+      .filter((c) => c.missingFlags.length > 0)
+      .map((c) => `${c.name} (missing ${c.missingFlags.join(', ')})`)
+      .slice(0, 5);
+    add('cookie-flags-incomplete', 'Response cookies missing recommended security flags', 'Low', 'Session security',
+      'One or more Set-Cookie headers on the homepage lack Secure, HttpOnly, or SameSite attributes.',
+      affected.join('; '),
+      'Set Secure, HttpOnly, and SameSite=Lax (or Strict) on session and authentication cookies.'
+    );
+  }
+  if (httpsAvailable && extraChecks?.cors?.wildcardDetected) {
+    add(
+      'wildcard-cors-detected',
+      'Wildcard CORS header observed (Access-Control-Allow-Origin: *)',
+      extraChecks.cors.allowCredentials ? 'Medium' : 'Low',
+      'Browser protections',
+      'The homepage responds with Access-Control-Allow-Origin: *, allowing any third-party web origin to read the response.',
+      `Access-Control-Allow-Origin: *${extraChecks.cors.allowCredentials ? ' (with Access-Control-Allow-Credentials: true)' : ''}`,
+      'Restrict Access-Control-Allow-Origin to trusted origins if this endpoint serves non-public or user-specific content.'
+    );
+  }
 
   const highCount = issues.filter((item) => item.severity === 'High' || item.severity === 'Critical').length;
   const mediumCount = issues.filter((item) => item.severity === 'Medium').length;
@@ -318,7 +486,16 @@ export async function assessWebsite({ url: rawUrl, authorized }) {
     }))
   ]);
 
-  const { issues, risk } = buildFindings({ httpsResult, httpResult, dns });
+  const extraChecks = inspectExtraHttpChecks({
+    headers: httpsResult.headers || {},
+    extraHeaders: httpsResult.extraHeaders || {},
+    setCookies: httpsResult.setCookies || []
+  });
+  const detectedInfrastructure = detectInfrastructure({
+    dns,
+    extraHeaders: httpsResult.extraHeaders || {}
+  });
+  const { issues, risk } = buildFindings({ httpsResult, httpResult, dns, extraChecks });
   const httpsAvailable = Boolean(httpsResult.ok);
   const headerValues = httpsResult.headers || {};
   return {
@@ -328,11 +505,13 @@ export async function assessWebsite({ url: rawUrl, authorized }) {
     assessedAt: new Date().toISOString(),
     durationMs: Date.now() - startedAt,
     risk,
+    detectedInfrastructure,
     summary: { issueCount: issues.length, httpsAvailable },
     tls: {
       status: httpsAvailable ? 'verified' : 'unavailable',
+      hstsPreloadReady: extraChecks.hsts.preloadReady,
       note: httpsAvailable
-        ? 'A trusted HTTPS connection was established. This safe HTTP probe does not expose certificate expiry, cipher, or negotiated protocol details.'
+        ? 'A trusted HTTPS connection was established. Full certificate issuer/expiry and TLS audit details are available in TesterScan Max.'
         : 'A trusted HTTPS connection could not be established.'
     },
     http: {
@@ -346,7 +525,9 @@ export async function assessWebsite({ url: rawUrl, authorized }) {
       httpStatus: httpResult.status || null,
       httpFinalUrl: httpResult.finalUrl,
       httpRedirects: httpResult.redirects || [],
-      headers: HEADER_KEYS.map((name) => ({ name, value: String(headerValues[name] || '').slice(0, 1024) }))
+      headers: HEADER_KEYS.map((name) => ({ name, value: String(headerValues[name] || '').slice(0, 1024) })),
+      extraHeaders: httpsResult.extraHeaders || {},
+      extraChecks
     },
     dns,
     issues,
@@ -355,44 +536,64 @@ export async function assessWebsite({ url: rawUrl, authorized }) {
 }
 
 export async function handleAssessment(request, env, corsHeaders) {
-  let body;
-  try {
-    const rawBody = await request.text();
-    if (rawBody.length > 4_096) {
-      return new Response(JSON.stringify({ success: false, error: 'Assessment request is too large.' }), {
-        status: 413,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+  const parsed = await parseBoundedJson(request, 4_096, 'Assessment request is too large.');
+  if (!parsed.ok) {
+    return new Response(JSON.stringify({ success: false, error: parsed.error }), {
+      status: parsed.status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+    });
+  }
+  const body = parsed.body;
+
+  // Enforce strict account login whenever D1 auth storage is bound.
+  let authUser = null;
+  if (env?.DB && typeof env.DB.prepare === 'function') {
+    authUser = await getAuthenticatedUser(request, env).catch(() => null);
+    if (!authUser?.id) {
+      return new Response(JSON.stringify({
+        success: false,
+        authRequired: true,
+        error: 'Sign in to your TesterScan account before running an assessment.'
+      }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
       });
     }
-    body = JSON.parse(rawBody);
-  } catch {
-    return new Response(JSON.stringify({ success: false, error: 'Invalid JSON body.' }), {
-      status: 400,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
   }
 
   const clientIp = request.headers.get('cf-connecting-ip') || 'unknown-ip';
-  const kv = env.SCAN_LIMITS;
-  if (!kv) {
+  if (!hasRateLimitStore(env)) {
     return new Response(JSON.stringify({ success: false, error: 'Assessment service is not configured.' }), {
       status: 503,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }
   const key = `assessment-limit:${clientIp}`;
-  const count = Number.parseInt((await kv.get(key)) || '0', 10) || 0;
-  if (count >= 5) {
+  const allowed = await checkRateLimit(env, key, 5, 900);
+  if (allowed === null) {
+    return new Response(JSON.stringify({ success: false, error: 'Assessment rate-limit service is not configured.' }), {
+      status: 503,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    });
+  }
+  if (!allowed) {
     return new Response(JSON.stringify({ success: false, error: 'Assessment limit reached. Please wait 15 minutes before trying again.' }), {
       status: 429,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
   }
-  await kv.put(key, String(count + 1), { expirationTtl: 900 });
-
   try {
     const assessment = await assessWebsite(body || {});
-    return new Response(JSON.stringify({ success: true, assessment }), {
+    await incrementDomainsScanned(env);
+    let userScanStats = null;
+    if (authUser?.id) {
+      userScanStats = await saveUserAssessmentToDb(env, authUser.id, assessment);
+    }
+    return new Response(JSON.stringify({
+      success: true,
+      assessment,
+      ...(userScanStats?.saved ? { savedToAccount: true, domainsScannedCount: userScanStats.domainsScannedCount } : {})
+    }), {
       status: 200,
       headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
     });

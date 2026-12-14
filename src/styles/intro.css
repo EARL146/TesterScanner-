@@ -306,32 +306,6 @@
   box-shadow: 0 0 14px rgba(255, 255, 255, .65);
 }
 
-.intro-skip {
-  position: absolute;
-  right: 24px;
-  bottom: 22px;
-  z-index: 3;
-  min-height: 30px;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 99px;
-  background: rgba(255, 255, 255, .03);
-  color: #969a97;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  opacity: 0;
-  transition: color .18s ease, border-color .18s ease, background .18s ease;
-  animation: introTaglineIn .7s ease 1.4s forwards;
-}
-
-.intro-skip:hover {
-  color: #fff;
-  border-color: rgba(255, 255, 255, .34);
-  background: rgba(255, 255, 255, .08);
-}
-
 @keyframes introGridFade {
   to { opacity: 1; }
 }
@@ -420,5 +394,4 @@
   .intro-tagline { letter-spacing: .17em; font-size: 8.5px; }
   .intro-telemetry { width: min(300px, 88vw); }
   .intro-telemetry__meta { font-size: 8.5px; letter-spacing: .07em; }
-  .intro-skip { right: 16px; bottom: 16px; font-size: 9px; }
 }

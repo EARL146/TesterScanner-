@@ -8,4 +8,7 @@ node_modules/
 dist/
 .wrangler/
 backend/.wrangler/
+backend/.wrangler-state/
 scratch/
+testerScan.me/
+login-preview.png

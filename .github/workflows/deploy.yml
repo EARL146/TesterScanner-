@@ -35,7 +35,8 @@ jobs:
 
       - name: Build site
         env:
-          VITE_SECURITY_API_URL: ${{ vars.VITE_SECURITY_API_URL }}
+          VITE_SECURITY_API_URL: https://api.testerscan.me
+          VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID || '48208824159-u87p6fkbd3bomddpahgsve8klrmja2eo.apps.googleusercontent.com' }}
         run: npm run build
 
       - name: Configure GitHub Pages

@@ -1,13 +1,38 @@
 name = "testerscan-assessment"
 main = "src/index.js"
 compatibility_date = "2024-11-01"
-compatibility_flags = ["nodejs_compat"]
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
 [vars]
 ALLOWED_ORIGIN = "https://testerscan.me"
+ADMIN_EMAIL = "earlypajo@gmail.com"
+MAIL_FROM = "TesterScan <noreply@testerscan.me>"
+GOOGLE_CLIENT_ID = "48208824159-u87p6fkbd3bomddpahgsve8klrmja2eo.apps.googleusercontent.com"
+TIKTOK_CLIENT_KEY = "aw8h8nmyo1j3cgsq"
+TIKTOK_REDIRECT_URI = "https://api.testerscan.me/api/auth/tiktok/callback"
 
-# Cloudflare KV binding for assessment rate limits
+[[routes]]
+pattern = "api.testerscan.me"
+custom_domain = true
+
 [[kv_namespaces]]
 binding = "SCAN_LIMITS"
-id = "89ea3c563c19403f85d28a259fec3f88"
-preview_id = "4991d15fd36047b58fd0b169860381b3"
+id = "3b807eb51bc04e068ba27f800ac01492"
+preview_id = "37224b8f06694c3ea46b1e1901ec62f7"
+
+[[durable_objects.bindings]]
+name = "CONTACT_OTP_DO"
+class_name = "ContactOtpDurableObject"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ContactOtpDurableObject"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "testerscan-db"
+database_id = "8b9471b8-e620-44dd-ab4f-f14203697e60"
+migrations_dir = "migrations"
+
+[triggers]
+crons = ["17 3 * * *"]

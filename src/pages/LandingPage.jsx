@@ -1,10 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, BadgeCheck, ChevronDown, ChevronRight,
-  Database, FileCheck2, Fingerprint, Globe2, LockKeyhole, ScanLine,
-  Shield, ShieldCheck, Waypoints, X
+  ArrowRight, ArrowUpRight, BadgeCheck, ChevronDown, ChevronRight,
+  Database, FileCheck2, Globe2, LockKeyhole, ScanLine,
+  ShieldCheck, Waypoints, X
 } from 'lucide-react';
-import TerminalBanner from '../components/TerminalBanner';
+import { Link } from '../lib/router';
+import MacWorkspacePreview from '../components/MacWorkspacePreview';
+import LandingPricingSection from '../components/LandingPricingSection';
+import HeroMetricsBar from '../components/HeroMetricsBar';
 
 const features = [
   {
@@ -69,35 +72,43 @@ const steps = [
   { number: '03', title: 'Choose what to fix', text: 'Read the evidence, understand the limits, and export a report.', icon: ShieldCheck, image: '/assets/testerscan-step-03-choose-fix.webp' }
 ];
 
-function QuickDomainCheck({ onStart }) {
+function QuickDomainCheck({ onOpenWorkspace }) {
   const [target, setTarget] = useState('');
 
   const submit = (event) => {
     event.preventDefault();
-    onStart(target.trim());
+    onOpenWorkspace(target.trim());
   };
 
   return (
     <form className="quick-check" onSubmit={submit} noValidate>
-      <label htmlFor="quick-domain">Quick domain check <span>(quick command)</span></label>
+      <label className="sr-only" htmlFor="quick-domain">Enter your website URL</label>
       <div className="quick-check__field">
-        <Globe2 size={16} aria-hidden="true" />
-        <input id="quick-domain" type="url" inputMode="url" autoComplete="url" placeholder="https://your-domain.com" value={target} onChange={(event) => setTarget(event.target.value)} />
-        <button className="button button--primary" type="submit">Continue <ArrowRight size={14} /></button>
+        <input
+          id="quick-domain"
+          type="url"
+          inputMode="url"
+          autoComplete="url"
+          placeholder="Enter your website URL..."
+          value={target}
+          onChange={(event) => setTarget(event.target.value)}
+        />
+        <button className="button button--primary" type="submit">Scan now <ArrowRight size={14} /></button>
       </div>
-      <small>You’ll confirm authorization before an assessment begins.</small>
     </form>
   );
 }
 
 const navItems = [
   { href: '#top', label: 'Home' },
-  { href: '#features', label: 'Features' },
   { href: '#how-it-works', label: 'How it works' },
-  { href: '#security', label: 'Security' }
+  { href: '#features', label: 'Features' },
+  { href: '#pricing', label: 'Pricing' },
+  { href: '#security', label: 'Security' },
+  { href: '/contact', label: 'Contact Us', route: true }
 ];
 
-export default function LandingPage({ onStart }) {
+export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsReady = true }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
@@ -130,25 +141,25 @@ export default function LandingPage({ onStart }) {
               className="brand brand--compact"
               href="#top"
               onClick={(event) => { event.preventDefault(); closeMenu(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              aria-label="TesterScanner home"
+              aria-label="TesterScan home"
             >
               <img className="brand__mark" src="/assets/logo-icon.svg" alt="" />
               <span className="brand__wordmark">
-                <span>Tester</span><span>Scanner</span>
+                <span>Tester</span><span>Scan</span>
               </span>
             </a>
           </div>
           <nav className="marketing-nav" aria-label="Main navigation">
             <div className="marketing-nav__list">
-              {navItems.map(({ href, label }) => (
-                <a key={href} className="marketing-nav__link" href={href} onClick={closeMenu}>
-                  {label}
-                </a>
+              {navItems.map(({ href, label, route }) => route ? (
+                <Link key={href} className="marketing-nav__link" to={href} onClick={closeMenu}>{label}</Link>
+              ) : (
+                <a key={href} className="marketing-nav__link" href={href} onClick={closeMenu}>{label}</a>
               ))}
             </div>
           </nav>
           <div className="marketing-header__actions">
-            <button className="button button--small button--primary marketing-header__workspace" onClick={() => { closeMenu(); onStart(); }}>Open workspace <ArrowUpRight size={14} /></button>
+            <button className="button button--small button--primary marketing-header__workspace" onClick={() => { closeMenu(); onOpenWorkspace(); }}>Open workspace <ArrowUpRight size={14} /></button>
             <button type="button" className="menu-toggle" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
               <span /><span />
             </button>
@@ -169,14 +180,14 @@ export default function LandingPage({ onStart }) {
               onClick={(event) => { event.preventDefault(); closeMenu(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
             >
               <span>Tester</span>
-              <span>Scanner</span>
+              <span>Scan</span>
             </a>
 
             <div className="mobile-fullscreen-menu__actions">
               <button
                 type="button"
                 className="mobile-fullscreen-menu__workspace"
-                onClick={() => { closeMenu(); onStart(); }}
+                onClick={() => { closeMenu(); onOpenWorkspace(); }}
               >
                 OPEN WORKSPACE
               </button>
@@ -192,25 +203,24 @@ export default function LandingPage({ onStart }) {
           </div>
 
           <nav className="mobile-fullscreen-menu__nav" aria-label="Mobile navigation links">
-            {navItems.map(({ href, label }, idx) => (
-              <a
-                key={href}
-                href={href}
-                className="mobile-fullscreen-menu__link"
-                style={{ '--item-index': idx }}
-                onClick={closeMenu}
-              >
-                <span>{label}</span>
-                <ChevronDown size={16} strokeWidth={1.8} className="mobile-fullscreen-menu__chevron" />
-              </a>
-            ))}
+            {navItems.map(({ href, label, route }, idx) => {
+              const content = <><span>{label}</span><ChevronDown size={16} strokeWidth={1.8} className="mobile-fullscreen-menu__chevron" /></>;
+              const props = {
+                className: 'mobile-fullscreen-menu__link',
+                style: { '--item-index': idx },
+                onClick: closeMenu
+              };
+              return route
+                ? <Link key={href} {...props} to={href}>{content}</Link>
+                : <a key={href} {...props} href={href}>{content}</a>;
+            })}
           </nav>
 
           <div className="mobile-fullscreen-menu__bottom">
             <button
               type="button"
               className="mobile-fullscreen-menu__cta"
-              onClick={() => { closeMenu(); onStart(); }}
+              onClick={() => { closeMenu(); onOpenWorkspace(); }}
             >
               <span>Start a safe assessment</span>
               <ArrowUpRight size={20} strokeWidth={2} />
@@ -227,16 +237,13 @@ export default function LandingPage({ onStart }) {
         <section className="hero section-wrap" id="top">
           <div className="hero__copy">
             <h1>See your website’s security <span>clearly.</span></h1>
+            <p className="hero__subtitle">Start with a free configuration snapshot, then choose report-specific fixes or add a deeper frontend scan.</p>
             <div className="hero__actions">
-              <button className="button button--primary button--large" onClick={() => onStart()}>Start a safe assessment <ArrowRight size={17} /></button>
-              <a className="text-link" href="#features">Explore the platform <ArrowDownRight size={16} /></a>
+              <button className="button button--primary button--large" onClick={() => onOpenWorkspace()}>Start a free assessment <ArrowRight size={17} /></button>
+              <a className="text-link" href="#features">Explore capabilities <ArrowRight size={15} /></a>
             </div>
-            <div className="hero__trust">
-              <span><BadgeCheck size={15} /> Read-only checks</span>
-              <span><Fingerprint size={15} /> No account required</span>
-              <span><Shield size={15} /> Authorized targets only</span>
-            </div>
-            <QuickDomainCheck onStart={onStart} />
+            <QuickDomainCheck onOpenWorkspace={onOpenWorkspace} />
+            <HeroMetricsBar ready={metricsReady} />
           </div>
 
           <figure className="hero__visual">
@@ -245,7 +252,7 @@ export default function LandingPage({ onStart }) {
           </figure>
         </section>
 
-        <TerminalBanner onStart={() => onStart()} />
+        <MacWorkspacePreview />
 
         <section className="how-section" id="how-it-works">
           <div className="section-wrap section-block">
@@ -294,7 +301,16 @@ export default function LandingPage({ onStart }) {
 
         <section className="scope-section section-wrap section-block" id="security">
           <div className="scope-card">
-            <div className="scope-card__art"><img className="scope-card__image" src="/assets/testerscan-scope-compass.webp" alt="" loading="lazy" /></div>
+            <div className="scope-card__art">
+              <img
+                className="scope-card__image"
+                src="/assets/testerscan-scope-compass-alpha.webp"
+                alt="Black-and-white engraved compass representing responsible, bounded security checks"
+                width="240"
+                height="240"
+                decoding="async"
+              />
+            </div>
             <div className="scope-card__copy">
               <span className="section-kicker">Designed for responsible checks</span>
               <h2>Know exactly what the assessment does.</h2>
@@ -304,15 +320,17 @@ export default function LandingPage({ onStart }) {
                 <li><BadgeCheck size={16} /> The service follows only same-host and www redirects.</li>
                 <li><BadgeCheck size={16} /> Reports explain what this lightweight check cannot prove.</li>
               </ul>
-              <button className="button button--secondary" onClick={() => onStart()}>Review assessment scope <ArrowRight size={16} /></button>
+          <button className="button button--secondary" onClick={() => onOpenWorkspace()}>Review assessment scope <ArrowRight size={16} /></button>
             </div>
           </div>
         </section>
 
+        <LandingPricingSection onSelectPlan={(tier) => (onSelectPlan ? onSelectPlan(tier) : onOpenWorkspace())} />
+
         <section className="closing-section section-wrap" id="about">
           <div className="closing-card">
             <div><span className="section-kicker">Make the first check count</span><h2>Start with what the public can see.</h2></div>
-            <button className="button button--primary" onClick={() => onStart()}>Open workspace <ArrowUpRight size={16} /></button>
+            <button className="button button--primary" onClick={() => onOpenWorkspace()}>Open workspace <ArrowUpRight size={16} /></button>
           </div>
         </section>
       </main>
@@ -329,7 +347,11 @@ export default function LandingPage({ onStart }) {
             <span>Tester</span><span>Scanner</span>
           </span>
         </a>
-        <span className="marketing-footer__meta">Use only with permission · © {new Date().getFullYear()} TesterScanner</span>
+        <div className="marketing-footer__right">
+          <Link className="marketing-footer__contact" to="/contact">Contact Us</Link>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <span className="marketing-footer__meta">Use only with permission · © {new Date().getFullYear()} TesterScanner</span>
+        </div>
       </footer>
     </div>
   );

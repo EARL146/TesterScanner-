@@ -47,27 +47,14 @@ export default function IntroSplash({ onComplete }) {
     rafId = window.requestAnimationFrame(tick);
 
     const fallbackTimer = window.setTimeout(finish, INTRO_DURATION_MS + 120);
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') {
-        setExiting(true);
-        window.setTimeout(finish, 320);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
 
     return () => {
       done = true;
       window.cancelAnimationFrame(rafId);
       window.clearTimeout(fallbackTimer);
-      window.removeEventListener('keydown', onKeyDown);
       document.body.style.overflow = previousOverflow;
     };
   }, [onComplete]);
-
-  const handleSkip = () => {
-    setExiting(true);
-    window.setTimeout(onComplete, 320);
-  };
 
   const percent = Math.min(100, Math.round((elapsed / INTRO_DURATION_MS) * 100));
   const remainingSec = Math.max(0, (INTRO_DURATION_MS - elapsed) / 1000).toFixed(1);
@@ -206,10 +193,6 @@ export default function IntroSplash({ onComplete }) {
           </div>
         </div>
       </div>
-
-      <button type="button" className="intro-skip" onClick={handleSkip} aria-label="Skip intro animation">
-        Skip
-      </button>
     </div>
   );
 }

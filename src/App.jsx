@@ -1,6 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from './lib/router';
-import { assessWebsite, findAssessment, readAssessments, removeAssessments, saveAssessment } from './services/securityApi';
+import {
+  assessWebsite,
+  clearLegacySharedHistory,
+  clearPaidEntitlement,
+  clearUserAssessments,
+  fetchAuthSession,
+  fetchQrOrderStatus,
+  fetchUserAssessments,
+  findAssessment,
+  readAssessments,
+  readPaidEntitlement,
+  recordPageView,
+  removeAssessments,
+  saveAssessment,
+  savePaidEntitlement,
+  updateUserAssessment,
+  writeAssessments
+} from './services/securityApi';
 import { AppShell } from './components/AppShell';
 import IntroSplash from './components/IntroSplash';
 import LandingPage from './pages/LandingPage';
@@ -8,8 +25,13 @@ import DashboardPage from './pages/DashboardPage';
 import HistoryPage from './pages/HistoryPage';
 import ReportsPage from './pages/ReportsPage';
 import ReportDetailPage from './pages/ReportDetailPage';
+import ProToolsPage from './pages/ProToolsPage';
 import InsightsPage from './pages/InsightsPage';
+import PlansPage from './pages/PlansPage';
 import SettingsPage from './pages/SettingsPage';
+import ContactPage from './pages/ContactPage';
+import PublicContactPage from './pages/PublicContactPage';
+import LoginPage from './pages/LoginPage';
 import { Link } from './lib/router';
 import { ArrowLeft } from 'lucide-react';
 
@@ -20,26 +42,172 @@ function NotFoundPage() {
 export default function App() {
   const { path, navigate } = useRouter();
   const [showIntro, setShowIntro] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    const params = new URLSearchParams(window.location.search);
-    return !params.has('paypal_status') && !params.has('token');
+    if (path !== '/') return false;
+    return true;
   });
-  const [reports, setReports] = useState(readAssessments);
+  const [reports, setReports] = useState([]);
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState('');
   const [saved, setSaved] = useState(true);
+  const [accountUser, setAccountUser] = useState(null);
+  const [authResolved, setAuthResolved] = useState(false);
+  const [userDomainsScanned, setUserDomainsScanned] = useState(0);
+  const [paidEntitlement, setPaidEntitlement] = useState(readPaidEntitlement);
+
+  const storageScope = accountUser?.id || 'guest';
 
   useEffect(() => {
-    const refresh = () => setReports(readAssessments());
-    window.addEventListener('storage', refresh);
-    return () => window.removeEventListener('storage', refresh);
+    clearLegacySharedHistory();
   }, []);
 
+  useEffect(() => {
+    recordPageView(path).catch(() => {});
+  }, [path]);
+
+  const isWorkspaceRoute = path !== '/' && path !== '/login' && path !== '/contact';
+
+  useEffect(() => {
+    if (path !== '/login') return;
+    setAccountUser(null);
+    setAuthResolved(false);
+    setReports([]);
+    setUserDomainsScanned(0);
+  }, [path]);
+
+  useEffect(() => {
+    if (!isWorkspaceRoute) return undefined;
+    let active = true;
+    fetchAuthSession()
+      .then((session) => {
+        if (!active) return;
+        const nextUser = session.authenticated && session.user?.id
+          ? { ...session.user, isAdmin: Boolean(session.isAdmin) }
+          : null;
+        setAccountUser(nextUser);
+        setAuthResolved(true);
+        if (!nextUser) {
+          setUserDomainsScanned(0);
+          setReports([]);
+          navigate('/login', { replace: true });
+          return;
+        }
+        setUserDomainsScanned(Math.max(0, Number(nextUser.domainsScannedCount || 0)));
+        setReports(readAssessments(nextUser.id));
+        fetchUserAssessments()
+          .then((result) => {
+            if (!active) return;
+            setReports(result.assessments);
+            setUserDomainsScanned(result.domainsScannedCount);
+            writeAssessments(result.assessments, nextUser.id);
+          })
+          .catch(() => {
+            // Keep this user's own scoped cache if offline.
+          });
+      })
+      .catch(() => {
+        if (!active) return;
+        setAccountUser(null);
+        setAuthResolved(true);
+        setUserDomainsScanned(0);
+        setReports([]);
+        navigate('/login', { replace: true });
+      });
+    return () => { active = false; };
+  }, [isWorkspaceRoute, navigate]);
+
+  useEffect(() => {
+    if (!authResolved) return undefined;
+    const scope = accountUser?.id || 'guest';
+    const refresh = () => setReports(readAssessments(scope));
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [authResolved, accountUser?.id]);
+
+  useEffect(() => {
+    if (!isWorkspaceRoute || !paidEntitlement?.orderId) return undefined;
+    let active = true;
+    fetchQrOrderStatus(paidEntitlement.orderId, { orderToken: paidEntitlement.orderToken || '' })
+      .then((result) => {
+        if (!active) return;
+        if (result.status === 'paid') {
+          const updated = savePaidEntitlement({
+            ...paidEntitlement,
+            plan: result.plan || paidEntitlement.plan,
+            referenceNo: result.referenceNo || paidEntitlement.referenceNo,
+            planExpiresAt: result.planExpiresAt || paidEntitlement.planExpiresAt
+          });
+          if (updated) setPaidEntitlement(updated);
+        } else if (result.status === 'expired') {
+          clearPaidEntitlement();
+          setPaidEntitlement(null);
+        }
+      })
+      .catch(() => {
+        // Keep current cached state when offline.
+      });
+    return () => { active = false; };
+  }, [isWorkspaceRoute, paidEntitlement?.orderId]);
+
+  const matchingPaidEntitlement = useMemo(() => {
+    if (!paidEntitlement) return null;
+    if (!accountUser?.email) return paidEntitlement;
+    const userEmail = String(accountUser.email).trim().toLowerCase();
+    const entitlementEmail = String(paidEntitlement.email || '').trim().toLowerCase();
+    if (entitlementEmail && userEmail && entitlementEmail !== userEmail) return null;
+    return paidEntitlement;
+  }, [accountUser?.email, paidEntitlement]);
+
+  const activePlan = useMemo(() => {
+    const rank = { free: 0, pro: 1, max: 2 };
+    const sessionPlan = accountUser?.plan === 'max' || accountUser?.plan === 'pro' ? accountUser.plan : 'free';
+    const localPlan = matchingPaidEntitlement?.plan === 'max' || matchingPaidEntitlement?.plan === 'pro' ? matchingPaidEntitlement.plan : 'free';
+    return (rank[sessionPlan] || 0) >= (rank[localPlan] || 0) ? sessionPlan : localPlan;
+  }, [accountUser?.plan, matchingPaidEntitlement?.plan]);
+
+  const activePlanMeta = useMemo(() => {
+    if (activePlan === 'free') return null;
+    if (accountUser?.plan === activePlan) {
+      return {
+        plan: activePlan,
+        email: accountUser.email || matchingPaidEntitlement?.email || '',
+        orderId: matchingPaidEntitlement?.orderId || null,
+        orderToken: matchingPaidEntitlement?.orderToken || null,
+        referenceNo: matchingPaidEntitlement?.referenceNo || null,
+        planExpiresAt: accountUser.planExpiresAt || matchingPaidEntitlement?.planExpiresAt || null
+      };
+    }
+    return matchingPaidEntitlement;
+  }, [activePlan, accountUser, matchingPaidEntitlement]);
+
+  function handlePlanUnlocked(unlockData) {
+    const savedRecord = savePaidEntitlement(unlockData);
+    if (savedRecord) setPaidEntitlement(savedRecord);
+    fetchAuthSession()
+      .then((session) => {
+        if (session.authenticated) {
+          setAccountUser({ ...session.user, isAdmin: Boolean(session.isAdmin) });
+        }
+      })
+      .catch(() => {});
+  }
+
+  function handleSignedOut() {
+    const previousScope = accountUser?.id || 'guest';
+    removeAssessments(previousScope);
+    clearLegacySharedHistory();
+    clearPaidEntitlement();
+    setAccountUser(null);
+    setAuthResolved(false);
+    setReports([]);
+    setUserDomainsScanned(0);
+    setPaidEntitlement(null);
+  }
+
   const currentReport = useMemo(() => {
-    const id = path.startsWith('/reports/') ? decodeURIComponent(path.slice('/reports/'.length)) : '';
+    const id = path.startsWith('/reports/') ? decodeURIComponent(path.slice('/reports/'.length).split('/')[0]) : '';
     if (!id) return null;
-    return reports.find((item) => item.id === id) || findAssessment(id);
-  }, [path, reports]);
+    return reports.find((item) => item.id === id) || (authResolved ? findAssessment(id, storageScope) : null);
+  }, [path, reports, authResolved, storageScope]);
 
   async function startAssessment(url) {
     setScanError('');
@@ -49,11 +217,19 @@ export default function App() {
     const timeout = window.setTimeout(() => controller.abort(), 35_000);
     try {
       const report = await assessWebsite({ url, authorized: true, signal: controller.signal });
-      const result = saveAssessment(report);
+      const result = saveAssessment(report, storageScope);
       setReports(result.history);
       setSaved(result.saved);
+      if (accountUser?.id) {
+        setUserDomainsScanned((count) => Math.max(count + 1, result.history.length));
+      }
       navigate(`/reports/${report.id}`);
     } catch (error) {
+      if (error?.status === 401) {
+        handleSignedOut();
+        navigate('/login', { replace: true });
+        return;
+      }
       if (error?.name === 'AbortError') {
         setScanError('The assessment took too long to respond. Check your connection and try again.');
       } else if (error instanceof TypeError) {
@@ -67,14 +243,34 @@ export default function App() {
     }
   }
 
-  function clearHistory() {
-    if (!window.confirm('Clear all TesterScan reports saved in this browser? This cannot be undone.')) return;
-    removeAssessments();
+  function updateReport(updatedReport) {
+    if (!updatedReport?.id) return;
+    const result = saveAssessment(updatedReport, storageScope);
+    setReports(result.history);
+    setSaved(result.saved);
+    if (accountUser?.id) {
+      updateUserAssessment(updatedReport).catch(() => {});
+    }
+  }
+
+  async function clearHistory() {
+    const prompt = accountUser?.id
+      ? 'Clear all saved assessments from your TesterScan account? This cannot be undone.'
+      : 'Clear all TesterScan reports saved in this browser? This cannot be undone.';
+    if (!window.confirm(prompt)) return;
+    if (accountUser?.id) {
+      try {
+        await clearUserAssessments();
+      } catch {
+        // Still clear local scoped cache if offline.
+      }
+    }
+    removeAssessments(storageScope);
     setReports([]);
     navigate('/history');
   }
 
-  function openWorkspace(target = '') {
+  function openWorkspaceLogin(target = '') {
     if (target) {
       try {
         sessionStorage.setItem('testerscan.pendingTarget', target);
@@ -82,31 +278,112 @@ export default function App() {
         // Continue to the workspace even when session storage is unavailable.
       }
     }
-    navigate('/dashboard');
+    setShowIntro(false);
+    navigate('/login');
+  }
+
+  function selectLandingPlan() {
+    setShowIntro(false);
+    navigate('/login');
+  }
+
+  if (path === '/login') {
+    return <LoginPage />;
+  }
+
+  if (path === '/contact') {
+    return <PublicContactPage />;
   }
 
   if (path === '/') {
     return (
       <>
         {showIntro && <IntroSplash onComplete={() => setShowIntro(false)} />}
-        <LandingPage onStart={openWorkspace} />
+        <LandingPage onOpenWorkspace={openWorkspaceLogin} onSelectPlan={selectLandingPlan} metricsReady={!showIntro} />
       </>
+    );
+  }
+
+  // Strict 100% authentication gate: no workspace page renders without a verified signed-in account.
+  if (!authResolved || !accountUser?.id) {
+    return (
+      <main
+        className="login-page login-page--reference"
+        style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
+        aria-busy="true"
+      >
+        <div style={{ display: 'grid', gap: '10px', placeItems: 'center', color: '#a1a8a5', fontSize: '13px' }}>
+          <img src="/assets/logo-icon.svg" alt="" width="34" height="34" style={{ opacity: 0.9 }} />
+          <span>{!authResolved ? 'Verifying your account session…' : 'Redirecting to sign in…'}</span>
+        </div>
+      </main>
     );
   }
 
   let page;
   if (path === '/dashboard') {
-    page = <DashboardPage reports={reports} onAssess={startAssessment} isScanning={isScanning} scanError={scanError} saved={saved} />;
+    page = (
+      <DashboardPage
+        reports={reports}
+        onAssess={startAssessment}
+        isScanning={isScanning}
+        scanError={scanError}
+        saved={saved}
+        user={accountUser}
+        domainsScannedCount={userDomainsScanned}
+      />
+    );
   } else if (path === '/history') {
-    page = <HistoryPage reports={reports} />;
+    page = <HistoryPage reports={reports} user={accountUser} />;
   } else if (path === '/reports') {
     page = <ReportsPage reports={reports} />;
+  } else if (path.startsWith('/reports/') && path.endsWith('/pro')) {
+    page = (
+      <ProToolsPage
+        report={currentReport}
+        saved={saved}
+        onUpdateReport={updateReport}
+        user={accountUser}
+        activePlan={activePlan}
+        activePlanMeta={activePlanMeta}
+        onPlanUnlocked={handlePlanUnlocked}
+      />
+    );
   } else if (path.startsWith('/reports/')) {
-    page = <ReportDetailPage report={currentReport} saved={saved} />;
+    page = (
+      <ReportDetailPage
+        report={currentReport}
+        saved={saved}
+        onUpdateReport={updateReport}
+        user={accountUser}
+        activePlan={activePlan}
+        activePlanMeta={activePlanMeta}
+        onPlanUnlocked={handlePlanUnlocked}
+      />
+    );
   } else if (path === '/insights') {
     page = <InsightsPage reports={reports} />;
+  } else if (path === '/plans') {
+    page = (
+      <PlansPage
+        reports={reports}
+        user={accountUser}
+        activePlan={activePlan}
+        activePlanMeta={activePlanMeta}
+        onPlanUnlocked={handlePlanUnlocked}
+      />
+    );
   } else if (path === '/settings') {
-    page = <SettingsPage reportCount={reports.length} onClearHistory={clearHistory} />;
+    page = (
+      <SettingsPage
+        reportCount={reports.length}
+        domainsScannedCount={userDomainsScanned}
+        user={accountUser}
+        onClearHistory={clearHistory}
+      />
+    );
+  } else if (path === '/workspace/contact') {
+    page = <ContactPage />;
   } else {
     page = <NotFoundPage />;
   }
@@ -114,7 +391,7 @@ export default function App() {
   return (
     <>
       {showIntro && <IntroSplash onComplete={() => setShowIntro(false)} />}
-      <AppShell>{page}</AppShell>
+      <AppShell user={accountUser} onSignedOut={handleSignedOut}>{page}</AppShell>
     </>
   );
 }

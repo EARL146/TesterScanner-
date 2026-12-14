@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 132" role="img" aria-labelledby="title">
+  <title id="title">TesterScan logo</title>
+  <g transform="translate(5 5) scale(1.02)" fill="none" stroke="#F4F4F2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 7 101 24v30c0 27-17 47-41 60C36 101 19 81 19 54V24L60 7Z" stroke-width="4.5"/>
+    <g stroke-width="5">
+      <path d="m27 63 22-22h11l13-13"/>
+      <path d="m33 79 22-22h20l10 0"/>
+      <path d="m43 92 17-16h13"/>
+    </g>
+    <g stroke-width="4.5">
+      <circle cx="79" cy="23" r="8"/>
+      <circle cx="88" cy="57" r="8"/>
+      <circle cx="81" cy="76" r="8"/>
+    </g>
+  </g>
+  <text x="137" y="81" fill="#F4F4F2" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="750" letter-spacing="-2">TesterScan</text>
+</svg>
