@@ -5,6 +5,11 @@ import { checkRateLimit } from './redisRateLimit.js';
 const VISITOR_COOKIE_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ALLOWED_STATIC_PATHS = new Set([
   '/',
+  '/about',
+  '/owner',
+  '/portfolio',
+  '/terms',
+  '/privacy',
   '/login',
   '/dashboard',
   '/history',
@@ -66,7 +71,8 @@ async function hashVisitorId(value) {
 
 function normalizedPagePath(rawPath) {
   try {
-    const path = new URL(String(rawPath || ''), 'https://analytics.invalid').pathname;
+    const rawPathname = new URL(String(rawPath || ''), 'https://analytics.invalid').pathname;
+    const path = rawPathname.replace(/\/+$/, '') || '/';
     if (ALLOWED_STATIC_PATHS.has(path)) return path;
     if (/^\/reports\/[^/]+\/pro$/.test(path)) return '/reports/:id/pro';
     if (/^\/reports\/[^/]+$/.test(path)) return '/reports/:id';
