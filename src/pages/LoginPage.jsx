@@ -142,8 +142,8 @@ export default function LoginPage() {
           window.google.accounts.id.initialize({
             client_id: GOOGLE_CLIENT_ID,
             ux_mode: 'popup',
-            use_fedcm_for_prompt: true,
-            use_fedcm_for_button: true,
+            use_fedcm_for_prompt: false,
+            use_fedcm_for_button: false,
             callback: async (credentialResponse) => {
               if (!credentialResponse?.credential) {
                 setNotice('Google did not return a sign-in credential. Please try again.');
@@ -164,14 +164,14 @@ export default function LoginPage() {
           googleButtonInitializedRef.current = true;
         }
         const measuredWidth = Math.floor(
-          oauthStackRef.current?.getBoundingClientRect().width ||
           oauthStackRef.current?.clientWidth ||
+          oauthStackRef.current?.getBoundingClientRect().width ||
           360
         );
         const targetWidth = Math.max(200, Math.min(400, measuredWidth));
         if (
           googleButtonInitializedRef.current &&
-          Math.abs(lastRenderedGoogleWidthRef.current - targetWidth) < 8 &&
+          Math.abs(lastRenderedGoogleWidthRef.current - targetWidth) < 4 &&
           googleButtonRef.current.childElementCount > 0
         ) {
           return;

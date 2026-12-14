@@ -223,47 +223,41 @@
 
 .login-card__google-wrap {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   min-width: 0;
-  height: 40px;
+  min-height: 40px;
   border-radius: 4px;
-  overflow: hidden;
-  contain: paint;
-  clip-path: inset(0 round 4px);
+  overflow: visible;
   background: transparent;
   color-scheme: light;
 }
 
 .login-card__google-host {
   position: relative;
+  z-index: 2;
   display: flex;
   width: 100%;
-  height: 40px;
+  min-height: 40px;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  overflow: visible;
   border: 0;
-  border-radius: 4px;
   background: transparent;
   color-scheme: light;
 }
 
 .login-card__google-host > div {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 100% !important;
-  height: 40px !important;
+  margin: 0 auto;
   color-scheme: light;
 }
 
-/* Never clamp Google GIS iframe width: GIS adds +20px horizontal shadow gutter paired with margin: -2px -10px. */
+/* Never clamp Google GIS iframe width or clip with contain:paint/clip-path (breaks Chromium mobile OOPIF). */
 .login-card__google-host iframe {
   max-width: none !important;
-  display: block;
   color-scheme: light;
-  background: transparent !important;
 }
 
 .login-card__google-placeholder {
@@ -627,7 +621,11 @@
   }
 
   .login-card__google-wrap,
-  .login-card__google-host,
+  .login-card__google-host {
+    min-height: 40px;
+    height: auto;
+  }
+
   .login-card__google,
   .login-card__tiktok {
     height: 40px;

@@ -312,7 +312,9 @@ async function sendEmailSignInCode(env, email, code, challengeId) {
     signal: AbortSignal.timeout(10_000)
   });
   const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.id) throw new Error('Email provider did not accept the sign-in message.');
+  if (!response.ok || !data.id) {
+    throw new Error(`Email provider rejected the sign-in message (HTTP ${response.status}${data?.name ? `: ${data.name}` : ''}).`);
+  }
 }
 
 async function sendWelcomeEmail(env, user) {
