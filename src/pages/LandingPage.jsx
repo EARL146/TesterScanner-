@@ -340,11 +340,11 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
           className="brand brand--compact marketing-footer__brand"
           href="#top"
           onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-          aria-label="TesterScanner home"
+          aria-label="TesterScan home"
         >
           <img className="brand__mark" src="/assets/logo-icon.svg" alt="" />
           <span className="brand__wordmark">
-            <span>Tester</span><span>Scanner</span>
+            <span>Tester</span><span>Scan</span>
           </span>
         </a>
         <div className="marketing-footer__right">
@@ -354,11 +354,15 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
           <span className="marketing-footer__sep" aria-hidden="true">·</span>
           <Link className="marketing-footer__contact" to="/portfolio">Portfolio</Link>
           <span className="marketing-footer__sep" aria-hidden="true">·</span>
-          <Link className="marketing-footer__contact" to="/contact">Contact Us</Link>
+          <Link className="marketing-footer__contact" to="/contact">Contact</Link>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <a className="marketing-footer__contact" href="/terms/">Terms</a>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <a className="marketing-footer__contact" href="/privacy/">Privacy</a>
           <span className="marketing-footer__sep" aria-hidden="true">·</span>
           <a className="marketing-footer__contact" href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer">earlnis.dev</a>
           <span className="marketing-footer__sep" aria-hidden="true">·</span>
-          <span className="marketing-footer__meta">Owned by Earlnis Pajo · Use only with permission · © {new Date().getFullYear()} TesterScan</span>
+          <span className="marketing-footer__meta">Owned by Earlnis Pajo · © {new Date().getFullYear()} TesterScan</span>
         </div>
       </footer>
     </div>

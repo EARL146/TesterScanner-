@@ -1,51 +1,54 @@
 import React from 'react';
-import { ArrowLeft, ExternalLink, Mail, ShieldCheck } from 'lucide-react';
-import { Link, useRouter } from '../lib/router';
-import Brand from '../components/Brand';
+import { ArrowUpRight } from 'lucide-react';
+import { Link } from '../lib/router';
 import ContactSection from '../components/ContactSection';
+import { EditorialShell } from './PublicInfoPages';
 
 export default function PublicContactPage() {
-  const { navigate } = useRouter();
-
   return (
-    <div className="public-contact-page">
-      <header className="public-contact-header">
-        <Brand onClick={(event) => { event.preventDefault(); navigate('/'); }} />
-        <Link className="public-contact-back" to="/"><ArrowLeft size={15} /> Back to site</Link>
-      </header>
+    <EditorialShell activePath="/contact">
+      <article className="ed-doc">
+        <header className="ed-masthead">
+          <div className="ed-masthead__copy">
+            <p className="ed-index">RECORD 04 · CONTACT</p>
+            <h1>Direct inquiry.</h1>
+            <p className="ed-lead">
+              Send a verified message to the TesterScan administrator. Contact is free for everyone and protected by
+              a one-time Gmail verification code.
+            </p>
+          </div>
+        </header>
 
-      <main className="public-contact-main">
-        <div className="public-contact-intro">
-          <span className="public-contact-kicker"><Mail size={13} /> TESTERSCAN / CONTACT</span>
-          <h1>Contact TesterScan.</h1>
-          <p>
-            Send a verified message to the TesterScan administrator. TesterScan (<a href="https://testerscan.me/">testerscan.me</a>)
-            is owned by <Link to="/owner">Earlnis Willan A. Pajo (Earlnis Pajo)</Link>, Owner of TesterScan.me.
-            Contact is free for everyone.
-          </p>
+        <div className="ed-contact-split">
+          <aside className="ed-rail" aria-label="Contact details and ownership">
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Platform</span>
+              <span className="ed-rail__val">TesterScan (testerscan.me)</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Official Owner</span>
+              <Link className="ed-rail__link" to="/owner">Earlnis Willan A. Pajo</Link>
+              <span className="ed-rail__sub">Earlnis Pajo · OWNER OF TESTERSCAN.ME</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Owner Portfolio</span>
+              <a className="ed-rail__link" href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer">
+                earlnis.dev <ArrowUpRight size={12} className="ed-inline-arrow" />
+              </a>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Verification Policy</span>
+              <span className="ed-rail__sub">
+                Your Gmail address is verified via a 6-digit one-time code before your inquiry is delivered.
+              </span>
+            </div>
+          </aside>
+
+          <div className="ed-contact-form-wrap">
+            <ContactSection />
+          </div>
         </div>
-        <ContactSection />
-        <p className="public-contact-privacy">
-          <ShieldCheck size={14} /> Your email is verified before your inquiry is delivered. Official Owner Portfolio:{' '}
-          <a href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer" style={{ color: '#fff', textDecoration: 'underline', textUnderlineOffset: '3px', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            earlnis.dev <ExternalLink size={12} />
-          </a>
-        </p>
-      </main>
-
-      <footer className="public-contact-footer">
-        <nav aria-label="Footer navigation" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '12px' }}>
-          <Link to="/about" style={{ color: 'inherit', textDecoration: 'none' }}>About</Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/owner" style={{ color: 'inherit', textDecoration: 'none' }}>Owner</Link>
-          <span aria-hidden="true">·</span>
-          <Link to="/portfolio" style={{ color: 'inherit', textDecoration: 'none' }}>Portfolio</Link>
-          <span aria-hidden="true">·</span>
-          <a href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'none' }}>earlnis.dev</a>
-          <span aria-hidden="true">·</span>
-          <span>TesterScan · Owned by Earlnis Pajo</span>
-        </nav>
-      </footer>
-    </div>
+      </article>
+    </EditorialShell>
   );
 }

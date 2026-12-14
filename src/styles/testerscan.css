@@ -55,8 +55,9 @@ img, svg { display: block; max-width: 100%; }
 
 .brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text); }
 .brand__mark { width: 46px; height: 46px; object-fit: contain; flex: 0 0 auto; }
-.brand__wordmark { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 0; color: var(--text); font-size: 17px; font-weight: 750; line-height: 1.2; letter-spacing: -.065em; white-space: nowrap; }
-.brand__wordmark > span:nth-child(2) { color: var(--accent); }
+.brand__wordmark { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 0; color: #ffffff; font-size: 17px; font-weight: 750; line-height: 1.2; letter-spacing: -.065em; white-space: nowrap; }
+.brand__wordmark > span,
+.brand__wordmark > span:nth-child(2) { color: #ffffff; }
 .brand--compact { gap: 6px; }
 .brand--compact .brand__mark { width: 40px; height: 40px; }
 .brand--compact .brand__wordmark { font-size: 16px; }

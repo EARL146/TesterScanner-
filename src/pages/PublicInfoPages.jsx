@@ -1,59 +1,65 @@
 import React from 'react';
-import { ArrowLeft, ArrowUpRight, BadgeCheck, ExternalLink, Globe2, Mail, ShieldCheck, UserCheck } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
-import Brand from '../components/Brand';
 
 const OWNER_PORTFOLIO_URL = 'https://earlnis.dev/';
 const OFFICIAL_SITE_URL = 'https://testerscan.me/';
 
-function PublicPageLayout({ kicker, title, lead, activePath, children }) {
+export function EditorialShell({ activePath, children }) {
   const { navigate } = useRouter();
 
   return (
-    <div className="public-info-page">
-      <header className="public-info-header">
-        <div className="public-info-header__inner">
-          <Brand onClick={(event) => { event.preventDefault(); navigate('/'); }} />
-          <nav className="public-info-nav" aria-label="Public site navigation">
-            <Link className={`public-info-nav__link${activePath === '/about' ? ' is-active' : ''}`} to="/about">About</Link>
-            <Link className={`public-info-nav__link${activePath === '/owner' ? ' is-active' : ''}`} to="/owner">Owner</Link>
-            <Link className={`public-info-nav__link${activePath === '/portfolio' ? ' is-active' : ''}`} to="/portfolio">Portfolio</Link>
-            <Link className={`public-info-nav__link${activePath === '/contact' ? ' is-active' : ''}`} to="/contact">Contact</Link>
+    <div className="ed-page">
+      <header className="ed-header">
+        <div className="ed-header__inner">
+          <a
+            className="ed-brand"
+            href="/"
+            onClick={(event) => {
+              event.preventDefault();
+              navigate('/');
+            }}
+            aria-label="TesterScan home"
+          >
+            <img className="ed-brand__mark" src="/assets/logo-icon.svg" alt="" width="30" height="30" />
+            <span className="ed-brand__name">TesterScan</span>
+          </a>
+
+          <nav className="ed-nav" aria-label="Primary navigation">
+            <Link className={`ed-nav__link${activePath === '/' ? ' is-active' : ''}`} to="/">Home</Link>
+            <Link className={`ed-nav__link${activePath === '/about' ? ' is-active' : ''}`} to="/about">About</Link>
+            <Link className={`ed-nav__link${activePath === '/owner' ? ' is-active' : ''}`} to="/owner">Owner</Link>
+            <Link className={`ed-nav__link${activePath === '/portfolio' ? ' is-active' : ''}`} to="/portfolio">Portfolio</Link>
+            <Link className={`ed-nav__link${activePath === '/contact' ? ' is-active' : ''}`} to="/contact">Contact</Link>
           </nav>
-          <div className="public-info-header__actions">
-            <Link className="public-info-back" to="/"><ArrowLeft size={14} /> Home</Link>
-            <Link className="public-info-cta" to="/login">Open workspace <ArrowUpRight size={14} /></Link>
+
+          <div className="ed-header__actions">
+            <Link className="ed-workspace-btn" to="/login">
+              Open workspace <ArrowUpRight size={14} strokeWidth={2} />
+            </Link>
           </div>
         </div>
       </header>
 
-      <main className="public-info-main">
-        <article className="public-info-article">
-          <header className="public-info-hero">
-            <span className="public-info-kicker">{kicker}</span>
-            <h1>{title}</h1>
-            <p className="public-info-lead">{lead}</p>
-          </header>
-          {children}
-        </article>
+      <main className="ed-main">
+        {children}
       </main>
 
-      <footer className="public-info-footer">
-        <div className="public-info-footer__inner">
-          <span>
-            TesterScan (<a href={OFFICIAL_SITE_URL}>testerscan.me</a>) · Official Owner:{' '}
-            <Link to="/owner">Earlnis Willan A. Pajo (Earlnis Pajo)</Link>
-          </span>
-          <nav className="public-info-footer__links" aria-label="Footer links">
+      <footer className="ed-footer">
+        <div className="ed-footer__inner">
+          <div className="ed-footer__left">
+            <span className="ed-footer__brand">TesterScan</span>
+            <span className="ed-footer__dot" aria-hidden="true">·</span>
+            <span>Owned by <Link to="/owner">Earlnis Willan A. Pajo (Earlnis Pajo)</Link></span>
+          </div>
+          <nav className="ed-footer__links" aria-label="Footer navigation">
             <Link to="/about">About</Link>
-            <span aria-hidden="true">·</span>
             <Link to="/owner">Owner</Link>
-            <span aria-hidden="true">·</span>
             <Link to="/portfolio">Portfolio</Link>
-            <span aria-hidden="true">·</span>
             <Link to="/contact">Contact</Link>
-            <span aria-hidden="true">·</span>
-            <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev</a>
+            <a href="/terms/">Terms</a>
+            <a href="/privacy/">Privacy</a>
+            <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev ↗</a>
           </nav>
         </div>
       </footer>
@@ -63,193 +69,332 @@ function PublicPageLayout({ kicker, title, lead, activePath, children }) {
 
 export function OwnerPage() {
   return (
-    <PublicPageLayout
-      kicker="TESTERSCAN / OFFICIAL OWNER IDENTITY"
-      title="Earlnis Willan A. Pajo — Owner of TesterScan.me"
-      lead="Official ownership record for TesterScan.me. Earlnis Willan A. Pajo, professionally known as Earlnis Pajo, is the Owner of TesterScan.me."
-      activePath="/owner"
-    >
-      <section className="public-info-card public-info-card--highlight" aria-labelledby="official-record-heading">
-        <div className="public-info-card__head">
-          <UserCheck size={18} aria-hidden="true" />
-          <h2 id="official-record-heading">Official Ownership Record</h2>
-        </div>
-        <dl className="public-info-dl">
-          <div>
-            <dt>Owner</dt>
-            <dd><strong>Earlnis Willan A. Pajo</strong></dd>
+    <EditorialShell activePath="/owner">
+      <article className="ed-doc">
+        <header className="ed-masthead ed-masthead--split">
+          <div className="ed-masthead__copy">
+            <p className="ed-index">RECORD 01 · OWNERSHIP</p>
+            <h1>Earlnis Willan A. Pajo</h1>
+            <p className="ed-lead">
+              Professionally known as <strong>Earlnis Pajo</strong> — official <strong>Owner of TesterScan.me</strong>.
+              This page publishes the canonical ownership record connecting TesterScan and its owner’s personal portfolio.
+            </p>
           </div>
-          <div>
-            <dt>Professional Name</dt>
-            <dd><strong>Earlnis Pajo</strong></dd>
+          <figure className="ed-masthead__art" aria-hidden="true">
+            <img
+              src="/assets/testerscan-scope-compass-alpha.webp"
+              alt=""
+              width="210"
+              height="210"
+              decoding="async"
+            />
+          </figure>
+        </header>
+
+        <div className="ed-grid">
+          <aside className="ed-rail" aria-label="Document metadata">
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Document</span>
+              <span className="ed-rail__val">Official Ownership Record</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Official Role</span>
+              <span className="ed-rail__val">OWNER OF TESTERSCAN.ME</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Domains</span>
+              <a className="ed-rail__link" href={OFFICIAL_SITE_URL}>testerscan.me</a>
+              <a className="ed-rail__link" href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev ↗</a>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Entity ID</span>
+              <code className="ed-rail__code">earlnis.dev/#person</code>
+            </div>
+          </aside>
+
+          <div className="ed-body">
+            <section className="ed-section" aria-labelledby="identity-ledger">
+              <div className="ed-section__head">
+                <span className="ed-num">01</span>
+                <h2 id="identity-ledger">Official Identity Specification</h2>
+              </div>
+              <dl className="ed-ledger">
+                <div className="ed-ledger__row">
+                  <dt>Owner</dt>
+                  <dd>Earlnis Willan A. Pajo</dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Professional Name</dt>
+                  <dd>Earlnis Pajo</dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Official Role</dt>
+                  <dd>OWNER OF TESTERSCAN.ME</dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Official Website</dt>
+                  <dd><a href={OFFICIAL_SITE_URL}>https://testerscan.me/</a></dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Official Portfolio</dt>
+                  <dd>
+                    <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">
+                      https://earlnis.dev/ <ArrowUpRight size={14} className="ed-inline-arrow" />
+                    </a>
+                  </dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="ed-section" aria-labelledby="who-owns">
+              <div className="ed-section__head">
+                <span className="ed-num">02</span>
+                <h2 id="who-owns">Who owns TesterScan.me?</h2>
+              </div>
+              <p>
+                <strong>TesterScan.me</strong> is owned by <strong>Earlnis Willan A. Pajo</strong>, who uses the
+                professional name <strong>Earlnis Pajo</strong>. His sole official title on this platform is{' '}
+                <strong>Owner of TesterScan.me</strong>.
+              </p>
+            </section>
+
+            <section className="ed-section" aria-labelledby="who-is">
+              <div className="ed-section__head">
+                <span className="ed-num">03</span>
+                <h2 id="who-is">Who is Earlnis Pajo?</h2>
+              </div>
+              <p>
+                <strong>Earlnis Pajo</strong> (full name: <strong>Earlnis Willan A. Pajo</strong>) is the{' '}
+                <strong>Owner of TesterScan.me</strong>, a read-only public website security configuration assessment
+                platform. His verified personal profile, skills, published projects, and contact details are maintained
+                at his official portfolio,{' '}
+                <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev</a>.
+              </p>
+            </section>
+
+            <section className="ed-section" aria-labelledby="verification">
+              <div className="ed-section__head">
+                <span className="ed-num">04</span>
+                <h2 id="verification">Cross-Domain Entity Verification</h2>
+              </div>
+              <p>
+                Both <a href={OFFICIAL_SITE_URL}>testerscan.me</a> and{' '}
+                <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev</a> reference each
+                other directly and share a single Schema.org <code>Person</code> identifier (
+                <code>https://earlnis.dev/#person</code>) linked as the <code>owner</code> of the TesterScan{' '}
+                <code>Organization</code> entity (<code>https://testerscan.me/#organization</code>).
+              </p>
+              <div className="ed-action-strip">
+                <a className="ed-btn ed-btn--solid" href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">
+                  Visit earlnis.dev <ArrowUpRight size={15} />
+                </a>
+                <Link className="ed-btn ed-btn--ghost" to="/about">Read platform overview</Link>
+                <Link className="ed-btn ed-btn--ghost" to="/contact">Contact TesterScan</Link>
+              </div>
+            </section>
           </div>
-          <div>
-            <dt>Official Role</dt>
-            <dd><span className="public-info-badge">OWNER OF TESTERSCAN.ME</span></dd>
-          </div>
-          <div>
-            <dt>Official Website</dt>
-            <dd>
-              <a href={OFFICIAL_SITE_URL} className="public-info-link">
-                https://testerscan.me/ <ArrowUpRight size={14} />
-              </a>
-            </dd>
-          </div>
-          <div>
-            <dt>Official Personal Portfolio</dt>
-            <dd>
-              <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-link">
-                https://earlnis.dev/ <ExternalLink size={14} />
-              </a>
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <section className="public-info-grid" aria-label="Frequently asked questions about Earlnis Pajo and TesterScan ownership">
-        <div className="public-info-card">
-          <h2>Who owns TesterScan.me?</h2>
-          <p>
-            <strong>TesterScan.me</strong> is owned by <strong>Earlnis Willan A. Pajo</strong>, also known professionally as{' '}
-            <strong>Earlnis Pajo</strong>. His official title for the platform is <strong>Owner of TesterScan.me</strong>.
-          </p>
         </div>
-
-        <div className="public-info-card">
-          <h2>Who is Earlnis Pajo?</h2>
-          <p>
-            <strong>Earlnis Pajo</strong> (full name: <strong>Earlnis Willan A. Pajo</strong>) is the{' '}
-            <strong>Owner of TesterScan.me</strong>, a read-only public website security configuration assessment platform.
-            His verified personal profile, projects, and contact details are published on his official portfolio at{' '}
-            <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-inline-link">earlnis.dev</a>.
-          </p>
-        </div>
-
-        <div className="public-info-card">
-          <h2>Official Cross-Domain Verification</h2>
-          <p>
-            To keep ownership information transparent and verifiable, <a href={OFFICIAL_SITE_URL} className="public-info-inline-link">testerscan.me</a>{' '}
-            and <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-inline-link">earlnis.dev</a>{' '}
-            reference each other directly and share the same Schema.org <code>Person</code> identity entity (<code>https://earlnis.dev/#person</code>).
-          </p>
-        </div>
-
-        <div className="public-info-card">
-          <h2>Official Contact &amp; Inquiries</h2>
-          <p>
-            For questions regarding TesterScan.me ownership, responsible disclosure, or platform inquiries, use the verified{' '}
-            <Link to="/contact" className="public-info-inline-link">TesterScan Contact page</Link> or visit the{' '}
-            <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-inline-link">official portfolio</a>.
-          </p>
-        </div>
-      </section>
-
-      <div className="public-info-actions">
-        <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-btn public-info-btn--primary">
-          Visit Earlnis Pajo’s Portfolio (earlnis.dev) <ExternalLink size={15} />
-        </a>
-        <Link to="/about" className="public-info-btn public-info-btn--secondary">
-          About TesterScan
-        </Link>
-        <Link to="/contact" className="public-info-btn public-info-btn--secondary">
-          <Mail size={15} /> Contact Us
-        </Link>
-      </div>
-    </PublicPageLayout>
+      </article>
+    </EditorialShell>
   );
 }
 
 export function AboutPage() {
   return (
-    <PublicPageLayout
-      kicker="TESTERSCAN / ABOUT THE PLATFORM"
-      title="About TesterScan (testerscan.me)"
-      lead="TesterScan is a calm, read-only public website security assessment platform owned by Earlnis Willan A. Pajo (Earlnis Pajo)."
-      activePath="/about"
-    >
-      <section className="public-info-card">
-        <div className="public-info-card__head">
-          <ShieldCheck size={18} aria-hidden="true" />
-          <h2>What TesterScan Checks</h2>
-        </div>
-        <p>
-          TesterScan helps website owners inspect public-facing security configuration using passive, authorized checks only.
-          Every assessment reviews observable HTTPS transport behavior, six core HTTP security response headers, and public DNS
-          records (<code>A</code>, <code>AAAA</code>, <code>NS</code>, <code>MX</code>, and <code>CAA</code>) without crawling,
-          port scanning, or exploit testing.
-        </p>
-        <ul className="public-info-list">
-          <li><BadgeCheck size={15} aria-hidden="true" /> Free read-only security snapshots with private per-account report history and JSON export.</li>
-          <li><BadgeCheck size={15} aria-hidden="true" /> TesterScan Pro: frontend JS and redacted key exposure checks, Report-Only CSP templates across 5 platforms, AI fix prompts, and clean Markdown reports.</li>
-          <li><BadgeCheck size={15} aria-hidden="true" /> TesterScan Max: 0–100 executive security score, multi-route &amp; source map audit, TLS &amp; SPF/DKIM/DMARC inspection, CI/CD guardrails, and a 9-file remediation ZIP bundle.</li>
-        </ul>
-      </section>
+    <EditorialShell activePath="/about">
+      <article className="ed-doc">
+        <header className="ed-masthead ed-masthead--split">
+          <div className="ed-masthead__copy">
+            <p className="ed-index">RECORD 02 · PLATFORM</p>
+            <h1>About TesterScan</h1>
+            <p className="ed-lead">
+              A calm, read-only public security configuration assessment platform for authorized domains — owned by{' '}
+              <Link to="/owner">Earlnis Willan A. Pajo (Earlnis Pajo)</Link>.
+            </p>
+          </div>
+          <figure className="ed-masthead__art" aria-hidden="true">
+            <img
+              src="/assets/testerscan-feature-01-snapshot.webp"
+              alt=""
+              width="210"
+              height="210"
+              decoding="async"
+            />
+          </figure>
+        </header>
 
-      <section className="public-info-card public-info-card--highlight">
-        <div className="public-info-card__head">
-          <UserCheck size={18} aria-hidden="true" />
-          <h2>Platform Ownership</h2>
-        </div>
-        <p>
-          <strong>TesterScan.me</strong> is officially owned by <strong>Earlnis Willan A. Pajo</strong> (professionally known as{' '}
-          <strong>Earlnis Pajo</strong>), whose official title is <strong>Owner of TesterScan.me</strong>. View the complete
-          ownership details on the <Link to="/owner" className="public-info-inline-link">Official Owner page</Link> or explore his
-          official personal portfolio at{' '}
-          <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-inline-link">https://earlnis.dev/</a>.
-        </p>
-      </section>
+        <div className="ed-grid">
+          <aside className="ed-rail" aria-label="Platform summary">
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Scope</span>
+              <span className="ed-rail__val">Passive · Read-Only</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Owner</span>
+              <Link className="ed-rail__link" to="/owner">Earlnis Willan A. Pajo</Link>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Owner Portfolio</span>
+              <a className="ed-rail__link" href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev ↗</a>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Legal</span>
+              <a className="ed-rail__link" href="/terms/">Terms of Service</a>
+              <a className="ed-rail__link" href="/privacy/">Privacy Policy</a>
+            </div>
+          </aside>
 
-      <div className="public-info-actions">
-        <Link to="/owner" className="public-info-btn public-info-btn--primary">
-          Official Owner Page <ArrowUpRight size={15} />
-        </Link>
-        <Link to="/portfolio" className="public-info-btn public-info-btn--secondary">
-          Owner Portfolio Link
-        </Link>
-        <Link to="/login" className="public-info-btn public-info-btn--secondary">
-          Start a Free Assessment
-        </Link>
-      </div>
-    </PublicPageLayout>
+          <div className="ed-body">
+            <section className="ed-section" aria-labelledby="what-checks">
+              <div className="ed-section__head">
+                <span className="ed-num">01</span>
+                <h2 id="what-checks">What TesterScan inspects</h2>
+              </div>
+              <p>
+                TesterScan reviews only what a website already publishes to browsers and public resolvers. Assessments
+                inspect HTTPS transport reachability, HTTP-to-HTTPS redirect chains, six core browser security headers,
+                cookie and CORS posture, and public DNS records (<code>A</code>, <code>AAAA</code>, <code>NS</code>,{' '}
+                <code>MX</code>, and <code>CAA</code>).
+              </p>
+              <p>
+                It never crawls private pages, scans ports, submits forms, or runs exploit probes. Every assessment
+                requires explicit domain authorization and runs inside a strict per-account authenticated workspace.
+              </p>
+            </section>
+
+            <section className="ed-section" aria-labelledby="tiers-scope">
+              <div className="ed-section__head">
+                <span className="ed-num">02</span>
+                <h2 id="tiers-scope">Free, Pro, and Max capabilities</h2>
+              </div>
+              <dl className="ed-ledger">
+                <div className="ed-ledger__row">
+                  <dt>Free (₱0)</dt>
+                  <dd>Unlimited read-only snapshots (HTTPS, 6 core headers, public DNS), private per-account history, and JSON export.</dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Pro (₱58 / 30d)</dt>
+                  <dd>Auto-run same-origin frontend JS &amp; redacted key exposure scan, Report-Only CSP templates across 5 platforms, dynamic AI fix prompt, and structured <code>pro.md</code> export.</dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Max (₱290 / 30d)</dt>
+                  <dd>0–100 executive security score, multi-route &amp; <code>.js.map</code> source map audit, TLS &amp; SPF/DKIM/DMARC inspection, Gitleaks CI guardrails, and a 9-file remediation <code>.zip</code> bundle.</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="ed-section" aria-labelledby="about-owner">
+              <div className="ed-section__head">
+                <span className="ed-num">03</span>
+                <h2 id="about-owner">Platform ownership</h2>
+              </div>
+              <p>
+                <strong>TesterScan.me</strong> is officially owned by <strong>Earlnis Willan A. Pajo</strong>{' '}
+                (<strong>Earlnis Pajo</strong>), <strong>Owner of TesterScan.me</strong>. View the formal ownership
+                record on <Link to="/owner">/owner</Link> or visit his personal portfolio at{' '}
+                <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">https://earlnis.dev/</a>.
+              </p>
+              <div className="ed-action-strip">
+                <Link className="ed-btn ed-btn--solid" to="/login">
+                  Open workspace <ArrowUpRight size={15} />
+                </Link>
+                <Link className="ed-btn ed-btn--ghost" to="/owner">Official Owner Record</Link>
+                <Link className="ed-btn ed-btn--ghost" to="/portfolio">Portfolio Directory</Link>
+              </div>
+            </section>
+          </div>
+        </div>
+      </article>
+    </EditorialShell>
   );
 }
 
 export function PortfolioPage() {
   return (
-    <PublicPageLayout
-      kicker="TESTERSCAN / OWNER PORTFOLIO"
-      title="Earlnis Pajo — Official Portfolio (earlnis.dev)"
-      lead="Official portfolio directory connecting TesterScan.me with the personal portfolio of its owner, Earlnis Willan A. Pajo."
-      activePath="/portfolio"
-    >
-      <section className="public-info-card public-info-card--highlight">
-        <div className="public-info-card__head">
-          <Globe2 size={18} aria-hidden="true" />
-          <h2>Official Personal Website of the TesterScan.me Owner</h2>
+    <EditorialShell activePath="/portfolio">
+      <article className="ed-doc">
+        <header className="ed-masthead ed-masthead--split">
+          <div className="ed-masthead__copy">
+            <p className="ed-index">RECORD 03 · OFFICIAL PORTFOLIO</p>
+            <h1>Earlnis Pajo — Portfolio</h1>
+            <p className="ed-lead">
+              Official cross-domain reference linking TesterScan.me to the personal portfolio of its owner,{' '}
+              <strong>Earlnis Willan A. Pajo</strong>.
+            </p>
+          </div>
+          <figure className="ed-masthead__art" aria-hidden="true">
+            <img
+              src="/assets/testerscan-dashboard-architecture.webp"
+              alt=""
+              width="220"
+              height="180"
+              decoding="async"
+            />
+          </figure>
+        </header>
+
+        <div className="ed-grid">
+          <aside className="ed-rail" aria-label="Portfolio reference">
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Portfolio Host</span>
+              <a className="ed-rail__link" href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">earlnis.dev ↗</a>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Owner Name</span>
+              <span className="ed-rail__val">Earlnis Willan A. Pajo</span>
+            </div>
+            <div className="ed-rail__block">
+              <span className="ed-rail__label">Role</span>
+              <span className="ed-rail__val">OWNER OF TESTERSCAN.ME</span>
+            </div>
+          </aside>
+
+          <div className="ed-body">
+            <section className="ed-section" aria-labelledby="portfolio-link">
+              <div className="ed-section__head">
+                <span className="ed-num">01</span>
+                <h2 id="portfolio-link">Official personal website</h2>
+              </div>
+              <p>
+                The official personal portfolio of <strong>Earlnis Willan A. Pajo</strong> (also known as{' '}
+                <strong>Earlnis Pajo</strong>), <strong>Owner of TesterScan.me</strong>, is published at{' '}
+                <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">https://earlnis.dev/</a>.
+              </p>
+              <p>
+                On <strong>earlnis.dev</strong>, you can review his profile, About Me section, technical skills,
+                published projects (including TesterScan.me), verified certificates, and direct contact links.
+              </p>
+
+              <dl className="ed-ledger">
+                <div className="ed-ledger__row">
+                  <dt>Portfolio URL</dt>
+                  <dd>
+                    <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">
+                      https://earlnis.dev/ <ArrowUpRight size={14} className="ed-inline-arrow" />
+                    </a>
+                  </dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Owned Platform</dt>
+                  <dd><a href={OFFICIAL_SITE_URL}>https://testerscan.me/</a></dd>
+                </div>
+                <div className="ed-ledger__row">
+                  <dt>Ownership Record</dt>
+                  <dd><Link to="/owner">https://testerscan.me/owner/</Link></dd>
+                </div>
+              </dl>
+
+              <div className="ed-action-strip">
+                <a className="ed-btn ed-btn--solid" href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer">
+                  Open earlnis.dev <ArrowUpRight size={15} />
+                </a>
+                <Link className="ed-btn ed-btn--ghost" to="/owner">Ownership record</Link>
+                <Link className="ed-btn ed-btn--ghost" to="/contact">Contact</Link>
+              </div>
+            </section>
+          </div>
         </div>
-        <p>
-          The official personal portfolio of <strong>Earlnis Willan A. Pajo</strong> (<strong>Earlnis Pajo</strong>),{' '}
-          <strong>Owner of TesterScan.me</strong>, is hosted at{' '}
-          <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-inline-link">
-            https://earlnis.dev/
-          </a>.
-        </p>
-        <p>
-          Visit <strong>earlnis.dev</strong> to view his profile, About Me section, technical skills, published projects
-          (including TesterScan.me), verified certificates, and official contact channels.
-        </p>
-        <div className="public-info-actions" style={{ marginTop: 18 }}>
-          <a href={OWNER_PORTFOLIO_URL} target="_blank" rel="noopener noreferrer" className="public-info-btn public-info-btn--primary">
-            Open https://earlnis.dev/ <ExternalLink size={15} />
-          </a>
-          <Link to="/owner" className="public-info-btn public-info-btn--secondary">
-            View Ownership Record
-          </Link>
-          <Link to="/about" className="public-info-btn public-info-btn--secondary">
-            About TesterScan
-          </Link>
-        </div>
-      </section>
-    </PublicPageLayout>
+      </article>
+    </EditorialShell>
   );
 }

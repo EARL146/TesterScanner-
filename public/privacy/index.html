@@ -1,52 +1,211 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Privacy Policy — TesterScan</title>
-<meta name="description" content="Privacy Policy for TesterScan (testerscan.me), owned by Earlnis Willan A. Pajo (Earlnis Pajo)." />
-<link rel="canonical" href="https://testerscan.me/privacy/" />
-<meta name="robots" content="index,follow" />
-<style>
-body{margin:0;background:#0b1020;color:#e6e9f2;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
-a{color:#7cc4ff}h1{font-size:2rem;margin:0 0 4px}h2{margin-top:2rem;font-size:1.2rem}
-.muted{color:#9aa3bb}
-</style>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#050606" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="robots" content="index, follow" />
+  <title>Privacy Policy — TesterScan</title>
+  <meta name="description" content="Privacy Policy for TesterScan (testerscan.me), owned by Earlnis Willan A. Pajo (Earlnis Pajo)." />
+  <link rel="canonical" href="https://testerscan.me/privacy/" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="/assets/logo-icon.svg?v=20261207" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://earlnis.dev/#person",
+          "name": "Earlnis Willan A. Pajo",
+          "alternateName": "Earlnis Pajo",
+          "jobTitle": "Owner of TesterScan.me",
+          "url": "https://earlnis.dev/"
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://testerscan.me/#organization",
+          "name": "TesterScan",
+          "url": "https://testerscan.me/",
+          "owner": { "@id": "https://earlnis.dev/#person" }
+        }
+      ]
+    }
+  </script>
+  <style>
+    :root { --font: 'Inter', system-ui, -apple-system, sans-serif; --mono: 'IBM Plex Mono', ui-monospace, monospace; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: #050606; color: #f4f5f3; font-family: var(--font); -webkit-font-smoothing: antialiased; }
+    a { color: #ffffff; }
+    .ed-header { position: sticky; top: 0; z-index: 40; height: 68px; border-bottom: 1px solid rgba(255,255,255,.11); background: rgba(5,6,6,.92); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+    .ed-header__inner { width: min(1160px, calc(100% - 48px)); height: 100%; margin: 0 auto; display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 16px; }
+    .ed-brand { display: inline-flex; align-items: center; gap: 10px; justify-self: start; text-decoration: none; color: #ffffff; }
+    .ed-brand img { width: 30px; height: 30px; display: block; }
+    .ed-brand span { color: #ffffff; font-size: 15px; font-weight: 740; letter-spacing: -.04em; line-height: 1; }
+    .ed-nav { display: flex; align-items: center; justify-self: center; gap: 26px; }
+    .ed-nav a { color: #ffffff; opacity: .76; font-size: 13px; font-weight: 500; text-decoration: none; padding: 6px 0; transition: opacity .16s ease; }
+    .ed-nav a:hover { opacity: 1; }
+    .ed-cta { justify-self: end; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 6px; background: #ffffff; color: #050606; font-size: 12.5px; font-weight: 660; text-decoration: none; }
+    .ed-cta:hover { opacity: .9; }
+    .ed-main { flex: 1; width: min(1080px, calc(100% - 48px)); margin: 0 auto; padding: clamp(44px, 6.5vw, 76px) 0 88px; }
+    .ed-masthead { padding-bottom: 36px; border-bottom: 1px solid rgba(255,255,255,.12); display: grid; gap: 14px; }
+    .ed-index { margin: 0; color: #8f9693; font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; color: #ffffff; font-size: clamp(34px, 5vw, 52px); font-weight: 720; line-height: 1.05; letter-spacing: -.048em; }
+    .ed-lead { margin: 0; max-width: 62ch; color: #a7aeab; font-size: 15.5px; line-height: 1.66; }
+    .ed-grid { margin-top: 44px; display: grid; grid-template-columns: 232px minmax(0,1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+    .ed-rail { position: sticky; top: 96px; border-top: 1px solid rgba(255,255,255,.12); }
+    .ed-rail__block { display: grid; gap: 5px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.09); }
+    .ed-rail__label { color: #7c8380; font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    .ed-rail__val { color: #f4f5f3; font-size: 13px; font-weight: 560; line-height: 1.45; }
+    .ed-rail__link { color: #ffffff; font-size: 13px; font-weight: 500; text-decoration: none; }
+    .ed-rail__link:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .ed-body { display: grid; gap: 38px; min-width: 0; }
+    .ed-section { display: grid; gap: 14px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,.1); }
+    .ed-section:first-child { padding-top: 0; border-top: 0; }
+    .ed-section__head { display: flex; align-items: baseline; gap: 14px; }
+    .ed-num { color: #6d7471; font-family: var(--mono); font-size: 12px; }
+    h2 { margin: 0; color: #ffffff; font-size: 20px; font-weight: 660; letter-spacing: -.03em; }
+    p, li { color: #b4bbb8; font-size: 15px; line-height: 1.75; }
+    p { margin: 0; max-width: 66ch; }
+    ul { margin: 0; padding-left: 18px; display: grid; gap: 12px; max-width: 66ch; }
+    strong { color: #ffffff; font-weight: 600; }
+    code { padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.07); color: #eef2f0; font-family: var(--mono); font-size: 12.5px; }
+    .ed-section a { color: #ffffff; text-decoration: underline; text-decoration-color: rgba(255,255,255,.34); text-underline-offset: 3px; }
+    .ed-section a:hover { text-decoration-color: #ffffff; }
+    .ed-footer { border-top: 1px solid rgba(255,255,255,.1); padding: 24px 0 32px; }
+    .ed-footer__inner { width: min(1160px, calc(100% - 48px)); margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; color: #848b88; font-size: 12.5px; }
+    .ed-footer__links { display: flex; flex-wrap: wrap; gap: 18px; }
+    .ed-footer a { color: #d6dcd9; text-decoration: none; }
+    .ed-footer a:hover { color: #ffffff; text-decoration: underline; text-underline-offset: 3px; }
+    @media (max-width: 900px) {
+      .ed-header { height: auto; }
+      .ed-header__inner { width: calc(100% - 32px); grid-template-columns: auto auto; padding: 12px 0; }
+      .ed-nav { grid-column: 1 / -1; order: 3; justify-self: start; gap: 18px; flex-wrap: wrap; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.08); width: 100%; }
+      .ed-main, .ed-footer__inner { width: calc(100% - 32px); }
+      .ed-grid { grid-template-columns: 1fr; gap: 32px; }
+      .ed-rail { position: static; }
+    }
+  </style>
 </head>
-<body><main>
-<p><a href="/">&larr; TesterScan</a></p><h1>Privacy Policy</h1>
-<p class="muted">Last updated: December 13, 2026 · Operator: TesterScan (testerscan.me) · Contact: earlypajo@gmail.com</p>
-<p>TesterScan is a read-only website security assessment service. This policy explains what we collect and why.</p>
+<body>
+  <header class="ed-header">
+    <div class="ed-header__inner">
+      <a class="ed-brand" href="/" aria-label="TesterScan home">
+        <img src="/assets/logo-icon.svg" alt="" width="30" height="30" />
+        <span>TesterScan</span>
+      </a>
+      <nav class="ed-nav" aria-label="Primary navigation">
+        <a href="/">Home</a>
+        <a href="/about/">About</a>
+        <a href="/owner/">Owner</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+      <a class="ed-cta" href="/login">Open workspace &nearr;</a>
+    </div>
+  </header>
 
-<h2>Information we collect</h2>
-<ul>
-<li><strong>Account information.</strong> When you sign in with Google we receive, from Google's verified ID token, your Google account ID, email address, and display name. We do not receive your Google password, contacts, emails, or Drive files, and we request only the basic <code>openid</code>, <code>email</code> and <code>profile</code> information. TikTok Login Kit provides an app-specific TikTok account ID, display name, and avatar URL. We request only the basic <code>user.info.basic</code> scope and do not collect TikTok videos or other activity. On first TikTok sign-in, we ask you to verify a Gmail address to link the TikTok identity to your TesterScan account. If you sign in with an emailed code, we store your verified email address.</li>
-<li><strong>Session data.</strong> A secure, HTTP-only cookie keeps you signed in. We store only a hash of the session token.</li>
-<li><strong>Scan inputs.</strong> The domain names you ask us to assess. Assessments only read publicly available information (HTTPS behavior, security headers, DNS records, and public frontend files).</li>
-<li><strong>Billing information.</strong> Pro and Max checkout are currently paused. We retain existing billing records in Cloudflare D1 for account administration and applicable recordkeeping.</li>
-<li><strong>Messages.</strong> If you use Contact Us, we process the message and email address you submit, and send a one-time verification code.</li>
-<li><strong>Technical data.</strong> IP address and request metadata are used for rate limiting and abuse prevention.</li>
-<li><strong>Usage analytics.</strong> We count page views and approximate unique browsers to understand site traffic. A random first-party browser identifier is stored in a cookie that expires 30 days after the last visit, and is hashed before its daily record is stored in D1. We do not store IP addresses, email addresses, full URLs, query strings, or report contents in these analytics. Hashed daily visitor records are deleted after 90 days; aggregate page-view counts are retained.</li>
-</ul>
+  <main class="ed-main">
+    <article>
+      <header class="ed-masthead">
+        <p class="ed-index">LEGAL 02 · PRIVACY POLICY</p>
+        <h1>Privacy Policy</h1>
+        <p class="ed-lead">
+          TesterScan is a read-only website security assessment service. This policy explains what information we collect, why we process it, and how your account data stays isolated.
+        </p>
+      </header>
 
-<h2>How we use it</h2>
-<p>To authenticate you, run assessments, administer account features and existing billing records, respond to messages, measure aggregate site traffic, and protect the service from abuse. We do not sell your personal information and we do not use it for advertising.</p>
+      <div class="ed-grid">
+        <aside class="ed-rail" aria-label="Document metadata">
+          <div class="ed-rail__block">
+            <span class="ed-rail__label">Last Updated</span>
+            <span class="ed-rail__val">December 14, 2026</span>
+          </div>
+          <div class="ed-rail__block">
+            <span class="ed-rail__label">Platform</span>
+            <span class="ed-rail__val">TesterScan (testerscan.me)</span>
+          </div>
+          <div class="ed-rail__block">
+            <span class="ed-rail__label">Official Owner</span>
+            <a class="ed-rail__link" href="/owner/">Earlnis Willan A. Pajo</a>
+            <span class="ed-rail__val" style="color:#8f9693;font-size:12px;">Earlnis Pajo · Owner of TesterScan.me</span>
+          </div>
+          <div class="ed-rail__block">
+            <span class="ed-rail__label">Related</span>
+            <a class="ed-rail__link" href="/terms/">Terms of Service</a>
+            <a class="ed-rail__link" href="/contact/">Contact Us</a>
+            <a class="ed-rail__link" href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer">earlnis.dev &nearr;</a>
+          </div>
+        </aside>
 
-<h2>Where it is stored and who processes it</h2>
-<p>Account and billing records are stored in Cloudflare (Workers, D1, KV). Sign-in is provided by Google, TikTok Login Kit, or a Gmail one-time code. TikTok's authorization code and access token are used server-side to read the basic profile and are not retained after sign-in. Email is sent through Resend. These providers process data under their own privacy policies. Your scan reports are stored in your own browser's local storage and are not uploaded to our servers unless a feature states otherwise.</p>
+        <div class="ed-body">
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">01</span><h2>Information we collect</h2></div>
+            <ul>
+              <li><strong>Account information.</strong> When you sign in with Google we receive, from Google’s verified ID token, your Google account ID, email address, and display name. We do not receive your Google password, contacts, emails, or Drive files, and we request only the basic <code>openid</code>, <code>email</code>, and <code>profile</code> information. TikTok Login Kit provides an app-specific TikTok account ID, display name, and avatar URL via the <code>user.info.basic</code> scope and does not access TikTok videos or activity. On first TikTok sign-in, we ask you to verify a Gmail address to link your identity. If you sign in with an emailed one-time code, we store your verified Gmail address.</li>
+              <li><strong>Session data.</strong> A secure, HTTP-only cookie keeps you signed in. Only a cryptographic hash of the session token is stored server-side.</li>
+              <li><strong>Scan inputs &amp; per-account history.</strong> The domain names you ask us to assess and your completed reports are isolated strictly to your own account in Cloudflare D1 and your browser storage. Assessments only read publicly available data (HTTPS behavior, security headers, DNS records, and same-origin public frontend files).</li>
+              <li><strong>Billing records.</strong> When upgrading to Pro or Max via QR Ph / GCash / Maya, we store order metadata, exact PHP amount, verified payment reference number, and 30-day plan expiration in Cloudflare D1 for account fulfillment and recordkeeping.</li>
+              <li><strong>Messages.</strong> If you use Contact Us, we process the message and Gmail address you submit and verify ownership via a one-time code.</li>
+              <li><strong>Technical &amp; aggregate metrics.</strong> Request IP metadata is used for rate limiting and abuse prevention. Daily visitor deduplication uses one-way SHA-256 hashes with no raw IP storage.</li>
+            </ul>
+          </section>
 
-<h2>Google user data</h2>
-<p>Our use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. Google account data is used only to sign you in and identify your account.</p>
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">02</span><h2>How we use it</h2></div>
+            <p>To authenticate you, run authorized assessments, enforce per-account history isolation, verify paid Pro and Max plans, deliver transactional emails, prevent abuse, and maintain aggregate service metrics. We do not sell personal data or use it for advertising.</p>
+          </section>
 
-<h2>Retention and deletion</h2>
-<p>We keep account and billing records while your account is active and as needed for accounting and legal obligations. To request access to or deletion of your data, email earlypajo@gmail.com from your account email. You can clear local reports at any time in Settings.</p>
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">03</span><h2>Infrastructure and processors</h2></div>
+            <p>Account, assessment, and billing records are stored on Cloudflare (Workers, D1, KV). Sign-in is provided by Google, TikTok Login Kit, or a Gmail one-time code. TikTok’s authorization code and access token are used server-side solely to read basic profile fields and are not retained after sign-in. Transactional emails are sent through Resend from <code>noreply@testerscan.me</code>.</p>
+          </section>
 
-<h2>Security</h2>
-<p>Data is transmitted over HTTPS. Session tokens are stored hashed. No system is perfectly secure, so we cannot guarantee absolute security.</p>
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">04</span><h2>Google user data</h2></div>
+            <p>Our use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>, including the Limited Use requirements. Google account data is used strictly to sign you in and identify your TesterScan account.</p>
+          </section>
 
-<h2>Children</h2>
-<p>TesterScan is not directed to children under 13.</p>
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">05</span><h2>Retention and deletion</h2></div>
+            <p>We keep account and billing records while your account is active and as needed for accounting or legal obligations. You can clear your saved assessment history anytime in Settings, or email <a href="mailto:earlypajo@gmail.com">earlypajo@gmail.com</a> from your account address to request data access or account deletion.</p>
+          </section>
 
-<h2>Changes</h2>
-<p>We may update this policy and will change the date above when we do.</p></main></body></html>
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">06</span><h2>Security</h2></div>
+            <p>All traffic is transmitted over HTTPS, session tokens and OTP codes are stored hashed, and paid endpoints enforce server-side access checks. No system is perfectly secure, so we cannot guarantee absolute security.</p>
+          </section>
+
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">07</span><h2>Children</h2></div>
+            <p>TesterScan is not directed to children under 13.</p>
+          </section>
+
+          <section class="ed-section">
+            <div class="ed-section__head"><span class="ed-num">08</span><h2>Changes</h2></div>
+            <p>We may update this policy as TesterScan evolves and will update the effective date above whenever changes are made.</p>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <footer class="ed-footer">
+    <div class="ed-footer__inner">
+      <div><strong style="color:#fff;">TesterScan</strong> · Owned by <a href="/owner/">Earlnis Willan A. Pajo (Earlnis Pajo)</a></div>
+      <nav class="ed-footer__links" aria-label="Footer navigation">
+        <a href="/about/">About</a>
+        <a href="/owner/">Owner</a>
+        <a href="/portfolio/">Portfolio</a>
+        <a href="/contact/">Contact</a>
+        <a href="/terms/">Terms</a>
+        <a href="/privacy/">Privacy</a>
+        <a href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer">earlnis.dev &nearr;</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
