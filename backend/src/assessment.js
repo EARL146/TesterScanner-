@@ -7,6 +7,8 @@ import {
   validateTarget
 } from './ssrf.js';
 import { getAuthenticatedUser } from './auth.js';
+import { detectInfrastructure } from './reportHelpers.js';
+export { detectInfrastructure };
 import { parseBoundedJson } from './http.js';
 import { checkRateLimit, hasRateLimitStore } from './redisRateLimit.js';
 import { incrementDomainsScanned } from './stats.js';
@@ -107,106 +109,7 @@ function parseHstsDetails(rawHeader) {
   };
 }
 
-export function detectInfrastructure({ dns = {}, extraHeaders = {} } = {}) {
-  const nsList = (Array.isArray(dns?.ns) ? dns.ns : []).map((n) => String(n || '').toLowerCase());
-  const aList = (Array.isArray(dns?.a) ? dns.a : []).map((a) => String(a || '').trim());
-  const server = String(extraHeaders.server || '').trim();
-  const serverLower = server.toLowerCase();
-  const viaLower = String(extraHeaders.via || '').toLowerCase();
-  const signals = [];
-
-  if (extraHeaders['cf-ray'] || serverLower.includes('cloudflare') || nsList.some((n) => n.includes('cloudflare.com'))) {
-    if (extraHeaders['cf-ray']) signals.push('CF-Ray header');
-    if (serverLower.includes('cloudflare')) signals.push('Server: cloudflare');
-    if (nsList.some((n) => n.includes('cloudflare.com'))) signals.push('Cloudflare NS records');
-    return {
-      cdn: 'Cloudflare',
-      hosting: serverLower.includes('cloudflare') ? 'Cloudflare Edge / Proxy' : 'Origin behind Cloudflare',
-      server: server || 'cloudflare',
-      confidence: signals.length >= 2 || extraHeaders['cf-ray'] ? 'High' : 'Medium',
-      signals
-    };
-  }
-
-  if (extraHeaders['x-vercel-id'] || serverLower === 'vercel' || nsList.some((n) => n.includes('vercel-dns.com'))) {
-    if (extraHeaders['x-vercel-id']) signals.push('X-Vercel-Id header');
-    if (serverLower === 'vercel') signals.push('Server: Vercel');
-    if (nsList.some((n) => n.includes('vercel-dns.com'))) signals.push('Vercel DNS NS records');
-    return {
-      cdn: 'Vercel Edge Network',
-      hosting: 'Vercel',
-      server: server || 'Vercel',
-      confidence: 'High',
-      signals
-    };
-  }
-
-  if (extraHeaders['x-nf-request-id'] || serverLower.includes('netlify') || nsList.some((n) => n.includes('netlify'))) {
-    if (extraHeaders['x-nf-request-id']) signals.push('X-NF-Request-ID header');
-    if (serverLower.includes('netlify')) signals.push('Server: Netlify');
-    if (nsList.some((n) => n.includes('netlify'))) signals.push('Netlify NS records');
-    return {
-      cdn: 'Netlify Edge CDN',
-      hosting: 'Netlify',
-      server: server || 'Netlify',
-      confidence: 'High',
-      signals
-    };
-  }
-
-  if (extraHeaders['x-amz-cf-id'] || viaLower.includes('cloudfront')) {
-    if (extraHeaders['x-amz-cf-id']) signals.push('X-Amz-Cf-Id header');
-    if (viaLower.includes('cloudfront')) signals.push('Via: CloudFront');
-    return {
-      cdn: 'AWS CloudFront',
-      hosting: 'AWS',
-      server: server || 'CloudFront',
-      confidence: 'High',
-      signals
-    };
-  }
-
-  if (serverLower.includes('github.com') || aList.some((ip) => /^185\.199\.1(?:08|09|10|11)\./.test(ip))) {
-    if (serverLower.includes('github.com')) signals.push('Server: GitHub.com');
-    if (aList.some((ip) => /^185\.199\.1(?:08|09|10|11)\./.test(ip))) signals.push('GitHub Pages A records');
-    return {
-      cdn: 'Fastly (GitHub Pages)',
-      hosting: 'GitHub Pages',
-      server: server || 'GitHub.com',
-      confidence: 'High',
-      signals
-    };
-  }
-
-  if (extraHeaders['x-served-by'] || viaLower.includes('fastly')) {
-    signals.push(extraHeaders['x-served-by'] ? 'X-Served-By header' : 'Via: Fastly');
-    return {
-      cdn: 'Fastly',
-      hosting: 'Origin behind Fastly',
-      server: server || 'Fastly',
-      confidence: 'Medium',
-      signals
-    };
-  }
-
-  if (serverLower.includes('nginx')) {
-    return { cdn: 'None detected', hosting: 'Nginx origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
-  }
-  if (serverLower.includes('apache')) {
-    return { cdn: 'None detected', hosting: 'Apache origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
-  }
-  if (serverLower.includes('litespeed')) {
-    return { cdn: 'None detected', hosting: 'LiteSpeed origin', server, confidence: 'Medium', signals: [`Server: ${server}`] };
-  }
-
-  return {
-    cdn: 'None detected',
-    hosting: 'Custom / Undisclosed Origin',
-    server: server || 'Not disclosed',
-    confidence: 'Low',
-    signals: server ? [`Server: ${server}`] : []
-  };
-}
+// detectInfrastructure is imported & re-exported from ./reportHelpers.js
 
 function inspectExtraHttpChecks({ headers = {}, extraHeaders = {}, setCookies = [] }) {
   const server = String(extraHeaders.server || '').trim();

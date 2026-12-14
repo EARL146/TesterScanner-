@@ -1,5 +1,4 @@
-import { detectInfrastructure } from './assessment.js';
-import { computeMaxSecurityScore } from './maxAudit.js';
+import { detectInfrastructure, computeMaxSecurityScore } from './reportHelpers.js';
 
 const CORE_HEADER_NAMES = [
   'strict-transport-security',

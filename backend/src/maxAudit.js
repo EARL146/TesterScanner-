@@ -1,7 +1,10 @@
 import { verifyPaidAccess } from './billing.js';
 import { parseBoundedJson } from './http.js';
 import { checkRateLimit, hasRateLimitStore } from './redisRateLimit.js';
+import { computeMaxSecurityScore } from './reportHelpers.js';
 import { displayUrl, queryDns, safeFetchDocument, validateTarget } from './ssrf.js';
+
+export { computeMaxSecurityScore };
 
 const KEY_PUBLIC_ROUTES = ['/login', '/api', '/robots.txt', '/sitemap.xml'];
 const COMMON_DKIM_SELECTORS = ['default', 'google', 'selector1', 'selector2', 'k1', 's1', 'resend', 'mail'];
@@ -373,106 +376,7 @@ export async function runMultiRouteAndSourceMapAudit({ host, secretScan = null }
   };
 }
 
-export function computeMaxSecurityScore({ assessment, secretScan, maxAudit }) {
-  let transportScore = 25;
-  let headersScore = 25;
-  let frontendScore = 25;
-  let dnsEmailScore = 15;
-  let routesScore = 10;
-
-  const httpsAvailable = Boolean(assessment?.http?.httpsAvailable ?? assessment?.tls?.status === 'verified');
-  const httpRedirects = Boolean(assessment?.http?.httpRedirectsToHttps);
-  const headerMap = new Map(
-    (assessment?.http?.headers || []).map((h) => [String(h?.name || '').toLowerCase(), String(h?.value || '').trim()])
-  );
-
-  if (!httpsAvailable) transportScore -= 20;
-  if (!httpRedirects) transportScore -= 6;
-  if (!headerMap.get('strict-transport-security')) transportScore -= 6;
-  else if (maxAudit?.tlsAudit?.hstsPreload && !maxAudit.tlsAudit.hstsPreload.includeSubDomains) transportScore -= 2;
-  if (typeof maxAudit?.tlsAudit?.daysRemaining === 'number' && maxAudit.tlsAudit.daysRemaining < 14) {
-    transportScore -= 6;
-  }
-  transportScore = Math.max(0, transportScore);
-
-  if (!headerMap.get('content-security-policy')) headersScore -= 8;
-  if (!headerMap.get('x-content-type-options')) headersScore -= 4;
-  if (!headerMap.get('x-frame-options') && !/frame-ancestors/i.test(headerMap.get('content-security-policy') || '')) headersScore -= 4;
-  if (!headerMap.get('referrer-policy')) headersScore -= 3;
-  if (!headerMap.get('permissions-policy')) headersScore -= 2;
-  if (assessment?.http?.extraChecks?.techStackLeakage?.disclosed) headersScore -= 2;
-  if (assessment?.http?.extraChecks?.cookies?.insecureCount > 0) headersScore -= 3;
-  if (assessment?.http?.extraChecks?.cors?.wildcardDetected) headersScore -= 3;
-  headersScore = Math.max(0, headersScore);
-
-  const confirmedSecrets = Number(secretScan?.summary?.confirmedSecrets || 0);
-  const sensitiveConfigs = Number(secretScan?.summary?.sensitiveConfigs || 0);
-  const exposedSourceMaps = Number(maxAudit?.sourceMaps?.exposedCount || 0);
-  frontendScore -= Math.min(20, confirmedSecrets * 12);
-  frontendScore -= Math.min(10, sensitiveConfigs * 4);
-  frontendScore -= Math.min(8, exposedSourceMaps * 5);
-  frontendScore = Math.max(0, frontendScore);
-
-  if (!(assessment?.dns?.caa?.length)) dnsEmailScore -= 3;
-  if (!maxAudit?.emailAudit?.spf?.present) dnsEmailScore -= 4;
-  else if (maxAudit.emailAudit.spf.policy === '+all') dnsEmailScore -= 5;
-  if (!maxAudit?.emailAudit?.dmarc?.present) dnsEmailScore -= 5;
-  else if (maxAudit.emailAudit.dmarc.policy === 'none') dnsEmailScore -= 2;
-  if (!maxAudit?.emailAudit?.dkim?.detectedSelectors?.length) dnsEmailScore -= 2;
-  dnsEmailScore = Math.max(0, dnsEmailScore);
-
-  if (exposedSourceMaps > 0) routesScore -= 4;
-  const robotsRoute = (maxAudit?.routes || []).find((r) => r.path === '/robots.txt');
-  if (robotsRoute?.notes && /Sensitive paths referenced/i.test(robotsRoute.notes)) routesScore -= 2;
-  routesScore = Math.max(0, routesScore);
-
-  const score = Math.max(0, Math.min(100, transportScore + headersScore + frontendScore + dnsEmailScore + routesScore));
-  const grade = score >= 95 ? 'A+'
-    : score >= 88 ? 'A'
-    : score >= 78 ? 'B'
-    : score >= 65 ? 'C'
-    : score >= 50 ? 'D'
-    : 'F';
-
-  const topPriorityActions = [];
-  if (confirmedSecrets > 0) {
-    topPriorityActions.push(`Immediately revoke and rotate ${confirmedSecrets} confirmed client-side credential pattern(s) and move calls to a backend proxy.`);
-  }
-  if (!httpsAvailable) {
-    topPriorityActions.push('Restore a valid, trusted TLS certificate and verify HTTPS reachability on port 443.');
-  }
-  if (exposedSourceMaps > 0) {
-    topPriorityActions.push(`Disable public .js.map source map hosting (${exposedSourceMaps} exposed source map(s) found) in production builds.`);
-  }
-  if (!headerMap.get('content-security-policy')) {
-    topPriorityActions.push('Deploy Content-Security-Policy-Report-Only first, validate browser telemetry, then switch to enforcing Content-Security-Policy.');
-  }
-  if (!headerMap.get('strict-transport-security') || !httpRedirects) {
-    topPriorityActions.push('Enforce HTTP-to-HTTPS 301 redirects and enable Strict-Transport-Security with max-age=31536000; includeSubDomains.');
-  }
-  if (!maxAudit?.emailAudit?.dmarc?.present || !maxAudit?.emailAudit?.spf?.present) {
-    topPriorityActions.push('Publish SPF and DMARC DNS records to protect your domain from email spoofing and phishing.');
-  }
-  if (!headerMap.get('x-content-type-options') || !headerMap.get('referrer-policy')) {
-    topPriorityActions.push('Enable zero-risk baseline headers (X-Content-Type-Options: nosniff, Referrer-Policy, Permissions-Policy) immediately.');
-  }
-  if (topPriorityActions.length < 3) {
-    topPriorityActions.push('Enable the included Gitleaks CI workflow and pre-commit secret guardrails to prevent future credential leaks.');
-  }
-
-  return {
-    score,
-    grade,
-    breakdown: {
-      transportAndTls: { score: transportScore, max: 25 },
-      securityHeaders: { score: headersScore, max: 25 },
-      frontendAndSourceMaps: { score: frontendScore, max: 25 },
-      dnsAndEmailAuth: { score: dnsEmailScore, max: 15 },
-      publicRouteExposure: { score: routesScore, max: 10 }
-    },
-    topPriorityActions: topPriorityActions.slice(0, 3)
-  };
-}
+// computeMaxSecurityScore is imported & re-exported from ./reportHelpers.js
 
 export async function executeMaxAudit({ url: rawUrl, authorized, assessment = null, secretScan = null }) {
   if (authorized !== true) {
