@@ -7,6 +7,9 @@ const RouterContext = createContext({
 
 const KNOWN_ROUTES = new Set([
   '/',
+  '/about',
+  '/owner',
+  '/portfolio',
   '/dashboard',
   '/history',
   '/reports',
@@ -90,18 +93,68 @@ function getInitialRoute() {
   return normalizeRoute(window.location.pathname);
 }
 
-const ROUTE_TITLES = {
-  '/': 'TesterScan — Smart Website Security Assessment',
-  '/dashboard': 'Security Overview — TesterScan',
-  '/history': 'Scan History — TesterScan',
-  '/reports': 'Reports — TesterScan',
-  '/insights': 'Security Insights — TesterScan',
-  '/plans': 'Upgrade Plan — TesterScan',
-  '/settings': 'Settings — TesterScan',
-  '/contact': 'Contact Us — TesterScan',
-  '/workspace/contact': 'Contact Us — TesterScan',
-  '/login': 'Sign in — TesterScan'
+const ROUTE_META = {
+  '/': {
+    title: 'TesterScan — Smart Website Security Assessment',
+    description: 'TesterScan (testerscan.me) gives website owners a clear, read-only snapshot of HTTPS, public security headers, and DNS configuration. Owned by Earlnis Willan A. Pajo (Earlnis Pajo).',
+    canonical: 'https://testerscan.me/'
+  },
+  '/about': {
+    title: 'About TesterScan — Read-Only Website Security Assessment',
+    description: 'Learn what TesterScan (testerscan.me) checks, how passive HTTPS, security header, and DNS assessments work, and about its official owner, Earlnis Willan A. Pajo (Earlnis Pajo).',
+    canonical: 'https://testerscan.me/about/'
+  },
+  '/owner': {
+    title: 'Earlnis Willan A. Pajo (Earlnis Pajo) — Official Owner of TesterScan.me',
+    description: 'Official ownership record for TesterScan.me. Earlnis Willan A. Pajo, professionally known as Earlnis Pajo, is the Owner of TesterScan.me. Official portfolio: https://earlnis.dev/.',
+    canonical: 'https://testerscan.me/owner/'
+  },
+  '/portfolio': {
+    title: 'Earlnis Pajo Portfolio — Official Owner of TesterScan.me',
+    description: 'Official link to the personal portfolio of Earlnis Willan A. Pajo (Earlnis Pajo), Owner of TesterScan.me, hosted at https://earlnis.dev/.',
+    canonical: 'https://testerscan.me/portfolio/'
+  },
+  '/contact': {
+    title: 'Contact TesterScan — Official Inquiries & Support',
+    description: 'Contact TesterScan (testerscan.me), owned by Earlnis Willan A. Pajo (Earlnis Pajo), through our free verified email inquiry form.',
+    canonical: 'https://testerscan.me/contact/'
+  },
+  '/dashboard': { title: 'Security Overview — TesterScan' },
+  '/history': { title: 'Scan History — TesterScan' },
+  '/reports': { title: 'Reports — TesterScan' },
+  '/insights': { title: 'Security Insights — TesterScan' },
+  '/plans': { title: 'Upgrade Plan — TesterScan' },
+  '/settings': { title: 'Settings — TesterScan' },
+  '/workspace/contact': { title: 'Contact Us — TesterScan' },
+  '/login': { title: 'Sign in — TesterScan' }
 };
+
+function syncDocumentSeo(path) {
+  if (typeof document === 'undefined') return;
+  const meta = path.endsWith('/pro')
+    ? { title: 'Pro Tools — TesterScan' }
+    : path.startsWith('/reports/')
+      ? { title: 'Assessment Report — TesterScan' }
+      : (ROUTE_META[path] || ROUTE_META['/']);
+
+  document.title = meta.title;
+  const setMeta = (selector, attr, value) => {
+    if (!value) return;
+    const el = document.querySelector(selector);
+    if (el) el.setAttribute(attr, value);
+  };
+  if (meta.description) {
+    setMeta('meta[name="description"]', 'content', meta.description);
+    setMeta('meta[property="og:description"]', 'content', meta.description);
+    setMeta('meta[name="twitter:description"]', 'content', meta.description);
+  }
+  setMeta('meta[property="og:title"]', 'content', meta.title);
+  setMeta('meta[name="twitter:title"]', 'content', meta.title);
+  if (meta.canonical) {
+    setMeta('link[rel="canonical"]', 'href', meta.canonical);
+    setMeta('meta[property="og:url"]', 'content', meta.canonical);
+  }
+}
 
 export function RouterProvider({ children }) {
   const [path, setPath] = useState(getInitialRoute);
@@ -137,7 +190,7 @@ export function RouterProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    document.title = path.endsWith('/pro') ? 'Pro Tools — TesterScan' : path.startsWith('/reports/') ? 'Assessment Report — TesterScan' : (ROUTE_TITLES[path] || ROUTE_TITLES['/']);
+    syncDocumentSeo(path);
     const panel = document.getElementById('shell-panel');
     if (panel) panel.scrollTop = 0;
     window.scrollTo(0, 0);

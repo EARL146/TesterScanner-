@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /about/
+Allow: /owner/
+Allow: /portfolio/
+Allow: /contact/
+Allow: /terms/
+Allow: /privacy/
+Disallow: /dashboard
+Disallow: /history
+Disallow: /reports
+Disallow: /insights
+Disallow: /plans
+Disallow: /settings
+Disallow: /workspace/
+Disallow: /login
+Disallow: /api/
+
+Sitemap: https://testerscan.me/sitemap.xml

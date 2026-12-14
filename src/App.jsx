@@ -31,6 +31,7 @@ import PlansPage from './pages/PlansPage';
 import SettingsPage from './pages/SettingsPage';
 import ContactPage from './pages/ContactPage';
 import PublicContactPage from './pages/PublicContactPage';
+import { AboutPage, OwnerPage, PortfolioPage } from './pages/PublicInfoPages';
 import LoginPage from './pages/LoginPage';
 import { Link } from './lib/router';
 import { ArrowLeft } from 'lucide-react';
@@ -64,7 +65,14 @@ export default function App() {
     recordPageView(path).catch(() => {});
   }, [path]);
 
-  const isWorkspaceRoute = path !== '/' && path !== '/login' && path !== '/contact';
+  const isPublicRoute =
+    path === '/' ||
+    path === '/login' ||
+    path === '/contact' ||
+    path === '/about' ||
+    path === '/owner' ||
+    path === '/portfolio';
+  const isWorkspaceRoute = !isPublicRoute;
 
   useEffect(() => {
     if (path !== '/login') return;
@@ -293,6 +301,18 @@ export default function App() {
 
   if (path === '/contact') {
     return <PublicContactPage />;
+  }
+
+  if (path === '/about') {
+    return <AboutPage />;
+  }
+
+  if (path === '/owner') {
+    return <OwnerPage />;
+  }
+
+  if (path === '/portfolio') {
+    return <PortfolioPage />;
   }
 
   if (path === '/') {

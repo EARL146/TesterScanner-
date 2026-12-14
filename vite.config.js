@@ -256,6 +256,57 @@ function productionCspPlugin() {
       } catch {
         // Skip if CNAME is absent.
       }
+
+      // Emit crawlable HTTP 200 entry HTML pages for every public SEO route on GitHub Pages.
+      const distIndexPath = fileURLToPath(new URL('./dist/index.html', import.meta.url));
+      if (!fs.existsSync(distIndexPath)) return;
+      const baseHtml = fs.readFileSync(distIndexPath, 'utf8');
+      const seoRoutes = [
+        {
+          dir: 'about',
+          url: 'https://testerscan.me/about/',
+          title: 'About TesterScan — Read-Only Website Security Assessment',
+          description: 'Learn what TesterScan (testerscan.me) checks, how passive HTTPS, security header, and DNS assessments work, and about its official owner, Earlnis Willan A. Pajo (Earlnis Pajo).',
+          fallback: '<main><h1>About TesterScan (testerscan.me)</h1><p>TesterScan is a read-only public website security configuration assessment platform owned by Earlnis Willan A. Pajo (Earlnis Pajo), Owner of TesterScan.me. Official owner portfolio: <a href="https://earlnis.dev/">https://earlnis.dev/</a>.</p><p><a href="/owner/">Official Owner Page</a> · <a href="/portfolio/">Portfolio</a> · <a href="/contact/">Contact</a></p></main>'
+        },
+        {
+          dir: 'owner',
+          url: 'https://testerscan.me/owner/',
+          title: 'Earlnis Willan A. Pajo (Earlnis Pajo) — Official Owner of TesterScan.me',
+          description: 'Official ownership record for TesterScan.me. Earlnis Willan A. Pajo, professionally known as Earlnis Pajo, is the Owner of TesterScan.me. Official portfolio: https://earlnis.dev/.',
+          fallback: '<main><h1>Earlnis Willan A. Pajo — Owner of TesterScan.me</h1><p>Owner: Earlnis Willan A. Pajo. Professional Name: Earlnis Pajo. Official Role: OWNER OF TESTERSCAN.ME. Official Website: <a href="https://testerscan.me/">https://testerscan.me/</a>. Official Personal Portfolio: <a href="https://earlnis.dev/">https://earlnis.dev/</a>.</p><p>Who owns TesterScan.me? TesterScan.me is officially owned by Earlnis Willan A. Pajo (Earlnis Pajo).</p></main>'
+        },
+        {
+          dir: 'portfolio',
+          url: 'https://testerscan.me/portfolio/',
+          title: 'Earlnis Pajo Portfolio — Official Owner of TesterScan.me',
+          description: 'Official link to the personal portfolio of Earlnis Willan A. Pajo (Earlnis Pajo), Owner of TesterScan.me, hosted at https://earlnis.dev/.',
+          fallback: '<main><h1>Earlnis Pajo — Official Portfolio</h1><p>The official personal portfolio of Earlnis Willan A. Pajo (Earlnis Pajo), Owner of TesterScan.me, is hosted at <a href="https://earlnis.dev/">https://earlnis.dev/</a>.</p></main>'
+        },
+        {
+          dir: 'contact',
+          url: 'https://testerscan.me/contact/',
+          title: 'Contact TesterScan — Official Inquiries & Support',
+          description: 'Contact TesterScan (testerscan.me), owned by Earlnis Willan A. Pajo (Earlnis Pajo), through our free verified email inquiry form.',
+          fallback: '<main><h1>Contact TesterScan</h1><p>Send a verified inquiry to TesterScan (testerscan.me), owned by Earlnis Willan A. Pajo (Earlnis Pajo). Official owner portfolio: <a href="https://earlnis.dev/">https://earlnis.dev/</a>.</p></main>'
+        }
+      ];
+
+      for (const route of seoRoutes) {
+        const routeHtml = baseHtml
+          .replace(/<title>[^<]*<\/title>/, `<title>${route.title}</title>`)
+          .replace(/<meta name="description" content="[^"]*"\s*\/>/, `<meta name="description" content="${route.description}" />`)
+          .replace(/<meta property="og:title" content="[^"]*"\s*\/>/, `<meta property="og:title" content="${route.title}" />`)
+          .replace(/<meta property="og:description" content="[^"]*"\s*\/>/, `<meta property="og:description" content="${route.description}" />`)
+          .replace(/<meta property="og:url" content="[^"]*"\s*\/>/, `<meta property="og:url" content="${route.url}" />`)
+          .replace(/<meta name="twitter:title" content="[^"]*"\s*\/>/, `<meta name="twitter:title" content="${route.title}" />`)
+          .replace(/<meta name="twitter:description" content="[^"]*"\s*\/>/, `<meta name="twitter:description" content="${route.description}" />`)
+          .replace(/<link rel="canonical" href="[^"]*"\s*\/>/, `<link rel="canonical" href="${route.url}" />`)
+          .replace('<div id="root"></div>', `<div id="root">${route.fallback}</div>`);
+        const dirPath = fileURLToPath(new URL(`./dist/${route.dir}`, import.meta.url));
+        fs.mkdirSync(dirPath, { recursive: true });
+        fs.writeFileSync(`${dirPath}/index.html`, routeHtml, 'utf8');
+      }
     }
   };
 }

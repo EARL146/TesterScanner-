@@ -348,9 +348,17 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
           </span>
         </a>
         <div className="marketing-footer__right">
+          <Link className="marketing-footer__contact" to="/about">About</Link>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <Link className="marketing-footer__contact" to="/owner">Owner</Link>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <Link className="marketing-footer__contact" to="/portfolio">Portfolio</Link>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
           <Link className="marketing-footer__contact" to="/contact">Contact Us</Link>
           <span className="marketing-footer__sep" aria-hidden="true">·</span>
-          <span className="marketing-footer__meta">Use only with permission · © {new Date().getFullYear()} TesterScanner</span>
+          <a className="marketing-footer__contact" href="https://earlnis.dev/" target="_blank" rel="noopener noreferrer">earlnis.dev</a>
+          <span className="marketing-footer__sep" aria-hidden="true">·</span>
+          <span className="marketing-footer__meta">Owned by Earlnis Pajo · Use only with permission · © {new Date().getFullYear()} TesterScan</span>
         </div>
       </footer>
     </div>

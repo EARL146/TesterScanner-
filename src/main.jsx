@@ -7,6 +7,7 @@ import './styles/landing.css';
 import './styles/workspace.css';
 import './styles/intro.css';
 import './styles/login.css';
+import './styles/public-pages.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
