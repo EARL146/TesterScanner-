@@ -307,6 +307,25 @@ function productionCspPlugin() {
         fs.mkdirSync(dirPath, { recursive: true });
         fs.writeFileSync(`${dirPath}/index.html`, routeHtml, 'utf8');
       }
+
+      // Emit HTTP 200 SPA entry pages for app/auth routes (noindex) to prevent 404 console errors on direct navigation.
+      const appRoutes = [
+        { dir: 'login', title: 'Sign in — TesterScan' },
+        { dir: 'dashboard', title: 'Security Overview — TesterScan' },
+        { dir: 'history', title: 'Assessment History — TesterScan' },
+        { dir: 'reports', title: 'Security Reports — TesterScan' },
+        { dir: 'insights', title: 'Security Insights — TesterScan' },
+        { dir: 'plans', title: 'Plans & Billing — TesterScan' },
+        { dir: 'settings', title: 'Workspace Settings — TesterScan' }
+      ];
+      for (const appRoute of appRoutes) {
+        const appHtml = baseHtml
+          .replace(/<title>[^<]*<\/title>/, `<title>${appRoute.title}</title>`)
+          .replace(/<meta name="robots" content="[^"]*"\s*\/>/, '<meta name="robots" content="noindex, nofollow" />');
+        const dirPath = fileURLToPath(new URL(`./dist/${appRoute.dir}`, import.meta.url));
+        fs.mkdirSync(dirPath, { recursive: true });
+        fs.writeFileSync(`${dirPath}/index.html`, appHtml, 'utf8');
+      }
     }
   };
 }
