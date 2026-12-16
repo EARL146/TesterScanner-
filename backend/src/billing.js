@@ -223,13 +223,26 @@ export function parsePaymentSms({ sender, message }) {
   };
 }
 
+function resolveEmailSiteOrigin(env) {
+  const candidate = String(env?.PUBLIC_SITE_URL || env?.ALLOWED_ORIGIN || 'https://testerscan.me').trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.hostname.toLowerCase().startsWith('staging.')) {
+      return 'https://testerscan.me';
+    }
+    return parsed.origin;
+  } catch {
+    return 'https://testerscan.me';
+  }
+}
+
 async function sendPaymentConfirmationEmail(env, { email, plan, amount, referenceNo, planExpiresAt }) {
   const apiKey = String(env?.RESEND_API_KEY || env?.MAIL_API_KEY || '').trim();
   if (!apiKey) return { sent: false, reason: 'missing_api_key' };
 
   const planInfo = QR_PLANS[plan] || QR_PLANS.pro;
   const from = String(env?.PAYMENT_MAIL_FROM || DEFAULT_PAYMENT_MAIL_FROM).trim() || DEFAULT_PAYMENT_MAIL_FROM;
-  const siteOrigin = String(env?.ALLOWED_ORIGIN || 'https://testerscan.me').trim().replace(/\/+$/, '') || 'https://testerscan.me';
+  const siteOrigin = resolveEmailSiteOrigin(env);
   const logoUrl = `${siteOrigin}/assets/testerscan-email-logo.png`;
   const workspaceLoginUrl = `${siteOrigin}/login`;
   const expiresLabel = formatExpirationLabel(planExpiresAt);

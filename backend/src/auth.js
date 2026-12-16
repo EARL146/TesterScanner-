@@ -256,11 +256,24 @@ async function checkEmailOtpRateLimit(request, env, email) {
   return (await checkRateLimit(env, keys, EMAIL_OTP_RATE_LIMIT_MAX, AUTH_RATE_LIMIT_TTL_SECONDS)) !== false;
 }
 
+function resolveEmailSiteOrigin(env) {
+  const candidate = String(env?.PUBLIC_SITE_URL || env?.ALLOWED_ORIGIN || 'https://testerscan.me').trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.hostname.toLowerCase().startsWith('staging.')) {
+      return 'https://testerscan.me';
+    }
+    return parsed.origin;
+  } catch {
+    return 'https://testerscan.me';
+  }
+}
+
 async function sendEmailSignInCode(env, email, code, challengeId) {
   const mailApiKey = String(env.MAIL_API_KEY || '').trim();
   const mailFrom = String(env.MAIL_FROM || 'TesterScan <no-reply@testerscan.me>').trim();
   if (!mailApiKey || !mailFrom) throw new Error('Email delivery is not configured.');
-  const siteOrigin = String(env.ALLOWED_ORIGIN || 'https://testerscan.me').trim().replace(/\/+$/, '') || 'https://testerscan.me';
+  const siteOrigin = resolveEmailSiteOrigin(env);
   const logoUrl = `${siteOrigin}/assets/testerscan-email-logo.png`;
   const safeCode = cleanHtml(code);
   const html = `
@@ -323,7 +336,7 @@ async function sendWelcomeEmail(env, user) {
   const email = validEmail(user?.email);
   if (!mailApiKey || !mailFrom || !email) return { sent: false, reason: 'not_configured' };
 
-  const siteOrigin = String(env?.ALLOWED_ORIGIN || 'https://testerscan.me').trim().replace(/\/+$/, '') || 'https://testerscan.me';
+  const siteOrigin = resolveEmailSiteOrigin(env);
   const logoUrl = `${siteOrigin}/assets/testerscan-email-logo.png`;
   const workspaceLoginUrl = `${siteOrigin}/login`;
   const rawName = cleanText(user?.displayName || email.split('@')[0] || 'there', 80);
