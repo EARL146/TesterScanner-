@@ -1,3 +1,4 @@
+import { prepareImages } from './prepare-images.js';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv } from 'vite';
@@ -330,7 +331,8 @@ function productionCspPlugin() {
   };
 }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(async ({ command, mode }) => {
+  await prepareImages();
   const loaded = loadEnv(mode, process.cwd(), 'VITE_');
   const effectiveApiUrl = process.env.VITE_SECURITY_API_URL ?? loaded.VITE_SECURITY_API_URL ?? '';
   const isLocalApiInBuild = command === 'build' && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(effectiveApiUrl.trim());

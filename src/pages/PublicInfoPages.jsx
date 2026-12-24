@@ -1,3 +1,4 @@
+import Artwork from '../components/Artwork.jsx';
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
@@ -81,7 +82,7 @@ export function OwnerPage() {
             </p>
           </div>
           <figure className="ed-masthead__art" aria-hidden="true">
-            <img
+            <Artwork
               src="/assets/testerscan-scope-compass-alpha.webp"
               alt=""
               width="210"
@@ -213,7 +214,7 @@ export function AboutPage() {
             </p>
           </div>
           <figure className="ed-masthead__art" aria-hidden="true">
-            <img
+            <Artwork
               src="/assets/testerscan-feature-01-snapshot.webp"
               alt=""
               width="210"
@@ -323,7 +324,7 @@ export function PortfolioPage() {
             </p>
           </div>
           <figure className="ed-masthead__art" aria-hidden="true">
-            <img
+            <Artwork
               src="/assets/testerscan-dashboard-architecture.webp"
               alt=""
               width="220"

@@ -25,6 +25,17 @@
   outline-offset: 2px;
 }
 
+
+.login-page--reference {
+  --login-art: url('../generated-images/login-large.webp');
+}
+
+@media (max-width: 640px) {
+  .login-page--reference {
+    --login-art: url('../generated-images/login-small.webp');
+  }
+}
+
 .login-page--reference::before {
   position: fixed;
   z-index: -2;
@@ -32,7 +43,7 @@
   background-image:
     radial-gradient(ellipse 52% 62% at 50% 52%, rgba(5, 6, 6, .88) 0%, rgba(5, 6, 6, .58) 54%, rgba(5, 6, 6, .84) 100%),
     linear-gradient(180deg, rgba(5, 6, 6, .74) 0%, rgba(5, 6, 6, .32) 48%, rgba(5, 6, 6, .86) 100%),
-    url('/assets/testerscan-login-architecture.png');
+    var(--login-art);
   background-position: center center;
   background-repeat: no-repeat;
   background-size: cover;

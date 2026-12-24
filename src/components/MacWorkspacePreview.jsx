@@ -1,3 +1,4 @@
+import Artwork from './Artwork.jsx';
 import React from 'react';
 import {
   Activity, ArrowLeft, ArrowRight, Check, ChevronDown, Clock,
@@ -26,7 +27,7 @@ const STAT_CARDS = [
 export default function MacWorkspacePreview() {
   return (
     <section className="workspace-banner" aria-label="TesterScan workspace preview">
-      <img
+      <Artwork
         className="workspace-banner__art"
         src="/assets/testerscan-terminal-banner.webp"
         alt=""
@@ -124,7 +125,7 @@ export default function MacWorkspacePreview() {
               <div className="mac-main__body">
                 <div className="mac-assess-card">
                   <div className="mac-assess-card__art">
-                    <img
+                    <Artwork
                       src="/assets/testerscan-dashboard-architecture.webp"
                       alt=""
                       width="1024"

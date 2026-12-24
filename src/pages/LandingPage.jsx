@@ -1,3 +1,4 @@
+import Artwork from '../components/Artwork.jsx';
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, BadgeCheck, ChevronDown, ChevronRight,
@@ -170,7 +171,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
       {menuOpen && (
         <div className="mobile-fullscreen-menu" role="dialog" aria-modal="true" aria-label="Mobile navigation">
           <div className="mobile-fullscreen-menu__bg" aria-hidden="true">
-            <img src="/assets/mythic-warrior-hero.webp" alt="" />
+            <Artwork src="/assets/mythic-warrior-hero.webp" alt="" />
           </div>
 
           <div className="mobile-fullscreen-menu__top">
@@ -248,7 +249,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
 
           <figure className="hero__visual">
             <div className="hero-art__halo" aria-hidden="true" />
-            <img className="hero-art__image" src="/assets/mythic-warrior-hero.webp" alt="Black-and-white engraving of an armored warrior holding a sword and shield" fetchpriority="high" />
+            <Artwork className="hero-art__image" src="/assets/mythic-warrior-hero.webp" alt="Black-and-white engraving of an armored warrior holding a sword and shield" fetchpriority="high" />
           </figure>
         </section>
 
@@ -264,7 +265,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
               {steps.map(({ number, title, text, icon: Icon, image }, index) => (
                 <article className="step-card" key={number}>
                   <div className="step-card__art">
-                    {image ? <img className={`step-card__art-image${number === '01' ? ' step-card__art-image--portrait' : ''}`} src={image} alt="" loading="lazy" /> : <Icon size={48} strokeWidth={1.3} />}
+                    {image ? <Artwork sizes="(max-width: 640px) 90vw, 360px" className={`step-card__art-image${number === '01' ? ' step-card__art-image--portrait' : ''}`} src={image} alt="" loading="lazy" /> : <Icon size={48} strokeWidth={1.3} />}
                     <span>{number}</span>
                   </div>
                   <div className="step-card__number">STEP {number}{index < steps.length - 1 && <ChevronRight size={14} />}</div>
@@ -292,7 +293,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
                 <h3>{title}</h3>
                 <p>{text}</p>
                 {image
-                  ? <img className="feature-card__image" src={image} alt={imageAlt} loading="lazy" />
+                  ? <Artwork sizes="(max-width: 640px) 90vw, 360px" className="feature-card__image" src={image} alt={imageAlt} loading="lazy" />
                   : <div className="feature-card__art-placeholder" aria-hidden="true"><Icon size={54} strokeWidth={1.1} /></div>}
               </article>
             ))}
@@ -302,7 +303,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
         <section className="scope-section section-wrap section-block" id="security">
           <div className="scope-card">
             <div className="scope-card__art">
-              <img
+              <Artwork loading="lazy"
                 className="scope-card__image"
                 src="/assets/testerscan-scope-compass-alpha.webp"
                 alt="Black-and-white engraved compass representing responsible, bounded security checks"

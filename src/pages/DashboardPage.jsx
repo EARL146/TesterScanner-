@@ -1,3 +1,4 @@
+import Artwork from '../components/Artwork.jsx';
 import React, { useEffect, useMemo } from 'react';
 import { Activity, ArrowRight, Globe2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from '../lib/router';
@@ -10,7 +11,7 @@ function StatCard({ icon: Icon, label, value, note, tone = '' }) {
 }
 
 function RecentAssessments({ reports }) {
-  if (!reports.length) return <div className="dashboard-empty"><img className="dashboard-empty__image" src="/assets/testerscan-feature-01-snapshot.webp" alt="" loading="lazy" /><EmptyState icon={Activity} title="No assessments yet" description="Your completed reports will appear here after your first authorized assessment." /></div>;
+  if (!reports.length) return <div className="dashboard-empty"><Artwork className="dashboard-empty__image" src="/assets/testerscan-feature-01-snapshot.webp" alt="" loading="lazy" /><EmptyState icon={Activity} title="No assessments yet" description="Your completed reports will appear here after your first authorized assessment." /></div>;
   return <div className="assessment-table-wrap"><table className="assessment-table"><thead><tr><th>Website</th><th>Assessed</th><th>Findings</th><th>Risk summary</th><th><span className="sr-only">Open report</span></th></tr></thead><tbody>
     {reports.slice(0, 5).map((report) => <tr key={report.id}><td><span className="table-domain"><span className="domain-icon"><Globe2 size={15} /></span><span><b>{report.host}</b><small>{report.url}</small></span></span></td><td>{formatDate(report.assessedAt)}</td><td>{report.summary?.issueCount ?? report.issues?.length ?? 0} observed</td><td><span className={`risk-badge risk-badge--${riskTone(report.risk)}`}><i />{report.risk || 'Reviewed'}</span></td><td><Link className="table-open" to={`/reports/${report.id}`} aria-label={`Open report for ${report.host}`}><ArrowRight size={16} /></Link></td></tr>)}
   </tbody></table></div>;
@@ -32,7 +33,7 @@ export default function DashboardPage({ reports, onAssess, isScanning, scanError
 
   return <>
     <section className="assessment-panel" id="new-assessment">
-      <div className="assessment-panel__art" aria-hidden="true"><img src="/assets/testerscan-dashboard-architecture.webp" alt="" /></div>
+      <div className="assessment-panel__art" aria-hidden="true"><Artwork src="/assets/testerscan-dashboard-architecture.webp" alt="" /></div>
       <div className="assessment-panel__intro"><div><span className="section-kicker">NEW ASSESSMENT</span><h2>Check a website</h2><p>Review its public HTTPS, security headers, and DNS configuration.</p></div></div>
       <AssessmentForm onAssess={onAssess} isScanning={isScanning} error={scanError} saved={saved} />
     </section>

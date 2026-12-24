@@ -1,3 +1,4 @@
+import Artwork from './Artwork.jsx';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Activity, ChevronDown, FileText, Gauge, HelpCircle, LogOut, Mail, Menu, Monitor,
@@ -238,5 +239,5 @@ export function PageHeader({ eyebrow = 'WORKSPACE', title, description, action }
 }
 
 export function EmptyState({ icon: Icon = Radar, title, description, action, image, imageAlt = '', className = '' }) {
-  return <div className={`empty-state${image ? ' empty-state--illustrated' : ''}${className ? ` ${className}` : ''}`}>{image && <img className="empty-state__image" src={image} alt={imageAlt} loading="eager" decoding="async" />}{!image && <span className="empty-state__icon"><Icon size={21} strokeWidth={1.7} /></span>}<h3>{title}</h3><p>{description}</p>{action}</div>;
+  return <div className={`empty-state${image ? ' empty-state--illustrated' : ''}${className ? ` ${className}` : ''}`}>{image && <Artwork sizes="(max-width: 640px) 90vw, 360px" className="empty-state__image" src={image} alt={imageAlt} loading="eager" decoding="async" />}{!image && <span className="empty-state__icon"><Icon size={21} strokeWidth={1.7} /></span>}<h3>{title}</h3><p>{description}</p>{action}</div>;
 }
