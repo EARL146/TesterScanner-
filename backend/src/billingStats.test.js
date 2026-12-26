@@ -693,7 +693,12 @@ function mockChristmasVerification(env, messages = []) {
   let code;
   globalThis.fetch = async (url, init) => {
     if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-      const token = init.body.get('response');
+      const { response: token, secret } = JSON.parse(init.body);
+      assert.equal(secret, 'test');
+      if (token === 'expired' || token === 'bad-key') return Response.json({
+        success: false, 'error-codes': [token === 'expired' ? 'timeout-or-duplicate' : 'invalid-input-secret']
+      });
+      if (token === 'other-host') return Response.json({success:true, hostname:'other.example', action:'christmas_pro'});
       return Response.json({ success: token !== 'invalid', hostname: new URL(env.ALLOWED_ORIGIN).hostname, action: 'christmas_' + token });
     }
     assert.equal(url, 'https://api.resend.com/emails');
@@ -779,7 +784,11 @@ test('Christmas pass requires sign-in and grants Pro or Max once without creatin
 
   assert.equal((await worker.fetch(request(first, 'pro'), env)).status, 403);
   await verify(request(first, 'pro'), async (post, proof) => {
-    assert.equal((await post({ token: 'invalid' })).status, 403);
+    for (const [token, reason] of [['expired', 'CF-EXPIRED'], ['invalid', 'CF-TOKEN'], ['other-host', 'CF-HOST'], ['max', 'CF-PLAN'], ['bad-key', 'CF-KEY']]) {
+      const denied = await post({ token });
+      assert.equal(denied.status, token === 'bad-key' ? 503 : 403);
+      assert.match((await denied.json()).error, new RegExp(reason));
+    }
     assert.equal((await post({ token: 'pro' })).status, 429);
     assert.equal((await post({ ...proof, plan: 'max' })).status, 410);
     assert.equal((await post({ ...proof, code: proof.code === '000000' ? '111111' : '000000' })).status, 400);

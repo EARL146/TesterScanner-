@@ -5,7 +5,7 @@ const lifetime = 300000;
 
 // Only a successfully consumed code returns null and allows the caller to grant access.
 export async function verifyChristmasCode(request, env, user, { plan, token, code, challenge }) {
-  const secret = env.TURNSTILE_SECRET_KEY;
+  const secret = env.TURNSTILE_SECRET_KEY?.trim();
   const mail = env.MAIL_API_KEY || env.RESEND_API_KEY;
   const pepper = env.OTP_PEPPER;
   if (!user.emailVerified || !user.email) return fail(403, 'Verify your account email first.');
@@ -32,12 +32,28 @@ export async function verifyChristmasCode(request, env, user, { plan, token, cod
   if (!secret || !mail || (!local && /^\dx000000/.test(secret))) return fail(503, 'Verification is unavailable.');
   try {
     const result = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', body: new URLSearchParams({ secret, response: token }), signal: AbortSignal.timeout(8000)
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ secret, response: token }), signal: AbortSignal.timeout(8000)
     });
     const check = await result.json();
-    if (!result.ok || check.success !== true || (!testing && (check.action !== 'christmas_' + plan ||
-      check.hostname !== new URL(request.headers.get('Origin')).hostname))) {
-      return fail(403, 'Please complete the Cloudflare check again.');
+    if (!result.ok || check.success !== true) {
+      const errors = Array.isArray(check['error-codes']) ? check['error-codes'] : [];
+      if (errors.includes('invalid-input-secret') || errors.includes('missing-input-secret')) {
+        return fail(503, 'Verification configuration error (CF-KEY). Please contact support.');
+      }
+      if (errors.includes('timeout-or-duplicate')) {
+        return fail(403, 'Verification expired or already used (CF-EXPIRED). Complete a new check.');
+      }
+      if (!result.ok || errors.includes('internal-error') || errors.includes('bad-request')) {
+        return fail(503, 'Verification service unavailable (CF-SERVICE). Please try again later.');
+      }
+      return fail(403, 'Cloudflare rejected the verification token (CF-TOKEN). Please retry.');
+    }
+    if (!testing && check.hostname !== new URL(request.headers.get('Origin')).hostname) {
+      return fail(403, 'Verification site mismatch (CF-HOST). Reopen Plans at testerscan.me.');
+    }
+    if (!testing && check.action !== 'christmas_' + plan) {
+      return fail(403, 'Verification plan mismatch (CF-PLAN). Reopen the selected plan.');
     }
     const id = crypto.randomUUID();
     const otp = generateSixDigitCode();
