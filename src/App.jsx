@@ -23,6 +23,7 @@ import { AppShell } from './components/AppShell';
 import IntroSplash from './components/IntroSplash';
 import LandingPage from './pages/LandingPage';
 import DashboardPage from './pages/DashboardPage';
+import ChristmasAnnouncement, { resetAnnouncement } from './components/ChristmasAnnouncement';
 import HistoryPage from './pages/HistoryPage';
 import ReportsPage from './pages/ReportsPage';
 import ReportDetailPage from './pages/ReportDetailPage';
@@ -77,6 +78,7 @@ export default function App() {
 
   useEffect(() => {
     if (path !== '/login') return;
+    resetAnnouncement();
     setAccountUser(null);
     setAuthResolved(false);
     setReports([]);
@@ -206,6 +208,7 @@ export default function App() {
   }
 
   function handleSignedOut() {
+    resetAnnouncement();
     rememberChristmasPlan('');
     const previousScope = accountUser?.id || 'guest';
     removeAssessments(previousScope);
@@ -420,6 +423,14 @@ export default function App() {
     <>
       {showIntro && <IntroSplash onComplete={() => setShowIntro(false)} />}
       <AppShell user={accountUser} onSignedOut={handleSignedOut}>{page}</AppShell>
+      {christmasOffer && path === '/dashboard' && accountUser?.id && activePlan !== 'max'
+        && !showIntro && !isScanning && !selectedChristmasPlan() && (
+          <ChristmasAnnouncement key={accountUser.id} userId={accountUser.id} plan={activePlan}
+            onChoose={plan => {
+              rememberChristmasPlan(plan);
+              navigate('/plans');
+            }} />
+        )}
     </>
   );
 }

@@ -1,0 +1,32 @@
+body:has(.holiday-gift[open]) { overflow: hidden; }
+.holiday-gift::backdrop { background: rgb(4 5 8 / 72%); backdrop-filter: blur(5px); }
+dialog.holiday-gift {
+  box-sizing: border-box;
+  margin: auto;
+  width: min(442px, 94vw);
+  max-height: 94dvh;
+  padding: 32px clamp(18px, 6vw, 36px) 14px;
+  border-radius: 22px;
+  border: 1px solid #795a33;
+  background: url('/assets/christmas-lights.svg') center top / 100% auto no-repeat,
+    radial-gradient(ellipse at top, #382614, #171412 53%, #101012);
+  color: #fffaf1;
+  box-shadow: 0 24px 90px #0009;
+  text-align: center;
+}
+.holiday-gift img { display: block; margin: auto auto 10px; max-height: 18dvh; object-fit: contain; }
+.holiday-gift .gift-label { font-size: 11px; letter-spacing: .13em; text-transform: uppercase; font-weight: 700; color: #ffcf82; }
+.holiday-gift h2 { margin: 10px 0; font-size: clamp(23px, 6vw, 31px); line-height: 1.15; letter-spacing: -.04em; color: inherit; }
+.holiday-gift p { margin: 0 0 22px; color: #d3c9bd; font-size: 14px; line-height: 1.6; }
+.holiday-gift button { cursor: pointer; color: #ddd3c7; background: transparent; border: 0; font: inherit; }
+.holiday-gift .gift-close { position: absolute; right: 8px; top: 16px; width: 42px; height: 42px; font-size: 25px; }
+.holiday-gift .gift-plan {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  border-radius: 12px; padding: 14px 18px; margin: 10px 0 0;
+  background: #292420; border: 1px solid #685034; color: #ffda9c; font-weight: 700;
+}
+.holiday-gift .gift-plan:has(+ .gift-later) { background: linear-gradient(110deg,#ffe4ae,#ffc16b); color: #261907; border-color: #ffda99; }
+.holiday-gift del { margin-left: auto; font-size: 13px; opacity: .7; font-weight: 500; }
+.holiday-gift .gift-later { font-size: 14px; padding: 14px 22px; margin-top: 4px; }
+.holiday-gift button:hover { filter: brightness(1.14); }
+.holiday-gift button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
