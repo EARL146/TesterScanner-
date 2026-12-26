@@ -239,6 +239,29 @@ function localLegalPages() {
   };
 }
 
+// A second, static script-src in HTML would reject Cloudflare's per-response
+// nonce. Keep the meta fallback unless the live header covers the entire policy.
+async function hasEdgeCsp() {
+  if (process.env.TESTERSCAN_PAGES_BUILD !== 'true') return false;
+  const headers = fs.readFileSync(new URL('./public/_headers', import.meta.url), 'utf8');
+  const expected = headers.match(/^\s*Content-Security-Policy:\s*(.+)$/mi)?.[1]?.trim();
+  if (!expected) return false;
+  try {
+    const results = await Promise.all(['/', '/plans/'].map(async path => {
+      const response = await fetch('https://testerscan.me' + path, {
+        method: 'HEAD', redirect: 'error', signal: AbortSignal.timeout(8000)
+      });
+      const policy = response.headers.get('content-security-policy') || '';
+      const nonce = policy.match(/script-src 'self' 'nonce-([A-Za-z0-9+/_-]{22,}={0,2})' /)?.[1];
+      if (!response.ok || !nonce || policy.replace(` 'nonce-${nonce}'`, '') !== expected) return null;
+      return nonce;
+    }));
+    return results.every(Boolean) && results[0] !== results[1];
+  } catch {
+    return false;
+  }
+}
+
 function productionCspPlugin() {
   const csp = [
     "default-src 'self'",
@@ -257,7 +280,8 @@ function productionCspPlugin() {
   return {
     name: 'testerscan-production-csp',
     apply: 'build',
-    transformIndexHtml(html) {
+    async transformIndexHtml(html) {
+      if (await hasEdgeCsp()) return html;
       return html.replace(
         '<meta charset="UTF-8" />',
         `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${csp}" />`

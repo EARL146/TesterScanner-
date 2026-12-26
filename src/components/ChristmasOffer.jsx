@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Gift } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
 import { christmasOffer, rememberChristmasPlan } from '../lib/christmas';
@@ -32,36 +32,67 @@ export function ChristmasPrice({ original, currency = '₱' }) {
 
 const sitekey = import.meta.env.VITE_TURNSTILE_SITE_KEY || (import.meta.env.DEV ? '1x00000000000000000000AA' : '');
 
-function Turnstile({ plan, onToken, onError }) {
-  const target = useRef(null);
-  useEffect(() => {
-    if (!sitekey) return;
-    let widget;
-    const failed = () => { onToken(''); onError('Cloudflare check unavailable. Reopen this dialog to retry.'); };
-    const render = () => {
-      if (!target.current) return;
-      widget = window.turnstile.render(target.current, {
-        sitekey, theme: 'dark', size: 'flexible', action: 'christmas_' + plan,
-        callback: value => { onToken(value); onError(''); },
-        'expired-callback': () => onToken(''), 'error-callback': failed
+let loading;
+function loadTurnstile() {
+  if (loading) return loading;
+  loading = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    // Turnstile's ready() requires an ordered script without async/defer.
+    script.async = false;
+    const timeout = setTimeout(fail, 20000);
+    function fail() {
+      clearTimeout(timeout);
+      script.remove();
+      loading = undefined;
+      reject(new Error('Turnstile unavailable'));
+    }
+    script.onerror = fail;
+    script.onload = () => {
+      const api = window.turnstile;
+      if (!api?.ready) return fail();
+      api.ready(() => {
+        clearTimeout(timeout);
+        resolve(api);
       });
     };
-    let script = document.querySelector('script[data-christmas-check]');
-    if (window.turnstile) render();
-    else {
-      if (!script) {
-        script = document.createElement('script');
-        script.dataset.christmasCheck = 'true';
-        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-        script.onerror = () => script.remove();
-        document.head.appendChild(script);
-      }
-      script.addEventListener('load', render);
-      script.addEventListener('error', failed);
-    }
+    document.head.appendChild(script);
+  });
+  return loading;
+}
+
+function Turnstile({ plan, onToken, onError }) {
+  const target = useRef(null);
+  useLayoutEffect(() => {
+    if (!sitekey) return;
+    const container = target.current;
+    let disposed = false;
+    let widget;
+    let frame;
+    const failed = () => {
+      if (disposed) return;
+      onToken('');
+      onError('Cloudflare check unavailable. Reopen this dialog to retry.');
+    };
+    // Wait for the native dialog to open and lay out before creating its iframe.
+    loadTurnstile().then(api => {
+      if (disposed) return;
+      frame = requestAnimationFrame(() => {
+        if (disposed || !container.isConnected || !container.closest('dialog[open]')) return;
+        try {
+          widget = api.render(container, {
+            sitekey, theme: 'dark', size: 'flexible', action: 'christmas_' + plan,
+            callback: value => { if (!disposed) { onToken(value); onError(''); } },
+            'expired-callback': () => { if (!disposed) onToken(''); },
+            'error-callback': failed
+          });
+        } catch { failed(); }
+      });
+    }).catch(failed);
     return () => {
-      script?.removeEventListener('load', render);
-      script?.removeEventListener('error', failed);
+      // Remove the live widget before React detaches its DOM node.
+      disposed = true;
+      cancelAnimationFrame(frame);
       if (widget != null) window.turnstile.remove(widget);
     };
   }, [plan, onToken, onError]);
@@ -87,7 +118,7 @@ export function ChristmasClaimDialog({ plan, user, onPaid, onClose }) {
   const enteringCode = challenge && !resending;
   const { navigate } = useRouter();
   const name = plan === 'max' ? 'Max' : 'Pro';
-  useEffect(() => {
+  useLayoutEffect(() => {
     const modal = dialog.current;
     modal.showModal();
     return () => modal.close();
