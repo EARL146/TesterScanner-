@@ -24,6 +24,7 @@ function createD1FromMigrations() {
     }
   }
 
+  sqlite.exec(fs.readFileSync(path.join(migrationsDir, '0011_promo_consent.sql'), 'utf8'));
   function makeStatement(sql, boundArgs = []) {
     return {
       bind(...args) {
@@ -65,6 +66,27 @@ function createD1FromMigrations() {
     }
   };
 }
+
+test('promo emails require explicit per-account consent and allow withdrawal', async () => {
+  const db = createD1FromMigrations();
+  const rawToken = 'promo_test_session_token_eeeeeeeeeeeeeeeeeeeeeeeeeeee';
+  await seedSignedInUser(db, { id: 'alice', email: 'alice@example.com', displayName: 'Alice', rawToken });
+  const send = (optedIn, userId = 'alice', token = rawToken) => worker.fetch(new Request('https://api.testerscan.me/api/auth/promo', {
+    headers: { Origin: 'https://testerscan.me', 'Content-Type': 'application/json', Cookie: `__Host-testerscan_session=${token}` },
+    ...(optedIn === undefined ? {} : { method: 'POST', body: JSON.stringify({ optedIn, userId }) })
+  }), { DB: db, ALLOWED_ORIGIN: 'https://testerscan.me' }, {});
+  assert.equal((await (await send()).json()).optedIn, false);
+  assert.equal((await send(true, 'alice', '')).status, 401);
+  assert.equal((await send(true, 'bob')).status, 409);
+  assert.equal((await send('false')).status, 400);
+  assert.equal(await db.prepare('SELECT * FROM promo_consent').first(), null);
+  assert.equal((await send(true)).status, 200);
+  assert.equal((await (await send()).json()).optedIn, true);
+  assert.equal((await db.prepare('SELECT email FROM promo_subscribers').first()).email, 'alice@example.com');
+  assert.equal((await send(false)).status, 200);
+  assert.equal(await db.prepare('SELECT * FROM promo_subscribers').first(), null);
+  assert.ok((await db.prepare('SELECT opted_out_at FROM promo_consent').first()).opted_out_at);
+});
 
 function createKv() {
   const store = new Map();

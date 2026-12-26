@@ -377,6 +377,10 @@
 .insight-count { color: #eee; font-size: 16px; }
 .insight-count small { color: #aaa; font-size: 9px; }
 
+.content-card.promo-preference { padding: 16px 20px; }
+.promo-preference label { display: flex; align-items: flex-start; gap: 12px; font-size: 14px; font-weight: 600; line-height: 20px; cursor: pointer; }
+.promo-preference input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 1px 0; accent-color: #ffce86; cursor: pointer; }
+.promo-preference [role="status"] { margin: 4px 0 0 30px; font-size: 12px; opacity: .8; }
 .settings-stack { max-width: 980px; gap: 14px; }
 .settings-card { position: relative; }
 .settings-card__icon,

@@ -1,5 +1,6 @@
 import { handleAssessment } from './assessment.js';
 import {
+  handlePromoConsent,
   handleGetAuthSession,
   handleGoogleSignIn,
   handleTikTokSignInStart,
@@ -179,6 +180,8 @@ export default {
         response = await handleRequestEmailSignInCode(request, env, corsHeaders);
       } else if (url.pathname === '/api/auth/email/verify-code' && request.method === 'POST') {
         response = await handleVerifyEmailSignInCode(request, env, corsHeaders, ctx);
+      } else if (url.pathname === '/api/auth/promo' && ['GET', 'POST'].includes(request.method)) {
+        response = await handlePromoConsent(request, env, corsHeaders);
       } else if (url.pathname === '/api/auth/session' && request.method === 'GET') {
         response = await handleGetAuthSession(request, env, corsHeaders);
       } else if (url.pathname === '/api/auth/logout' && request.method === 'POST') {

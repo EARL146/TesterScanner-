@@ -2,6 +2,7 @@ import Artwork from '../components/Artwork.jsx';
 import React, { useEffect, useMemo } from 'react';
 import { Activity, ArrowRight, Globe2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from '../lib/router';
+import PromoPreference from '../components/PromoPreference';
 import AssessmentForm from '../components/AssessmentForm';
 import { EmptyState } from '../components/AppShell';
 import { formatDate, riskTone } from '../services/securityApi';
@@ -45,6 +46,7 @@ export default function DashboardPage({ reports, onAssess, isScanning, scanError
       <StatCard icon={ShieldCheck} label="Latest assessment" value={reports.length ? 'Complete' : '—'} note={lastRun} tone="green" />
     </section>
 
+    {user?.id && <PromoPreference key={user.id} user={user} />}
     <div className="dashboard-grid">
       <section className="content-card recent-card"><div className="content-card__header"><div><span className="section-kicker">RECENT ACTIVITY</span><h2>Recent assessments</h2></div><Link className="subtle-link" to="/history">View history <ArrowRight size={14} /></Link></div><RecentAssessments reports={reports} /></section>
       <aside className="content-card posture-card"><div className="content-card__header"><div><span className="section-kicker">ASSESSMENT SCOPE</span><h2>What this checks</h2></div><span className="posture-icon"><ShieldCheck size={17} /></span></div>

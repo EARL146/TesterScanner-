@@ -845,6 +845,34 @@ export async function handleTikTokSignInCallback(request, env, ctx = null) {
   }
 }
 
+export async function handlePromoConsent(request, env, corsHeaders) {
+  const reply = (status, data = {}) => jsonResponse({ success: status === 200, ...data }, status, corsHeaders);
+  if (request.method === 'POST' && !isTrustedBrowserRequest(request, corsHeaders)) return reply(403);
+  const user = await getAuthenticatedUser(request, env);
+  if (!user?.id) return reply(401);
+  if (request.method === 'GET') {
+    const row = await env.DB.prepare('SELECT user_id FROM promo_subscribers WHERE user_id = ?').bind(user.id).first();
+    return reply(200, { optedIn: Boolean(row), userId: user.id });
+  }
+  const parsed = await parseBoundedJson(request, 1024, 'Preference payload too large.');
+  if (!parsed.ok) return reply(parsed.status);
+  const { optedIn, userId } = parsed.body || {};
+  if (typeof optedIn !== 'boolean') return reply(400);
+  if (userId !== user.id) return reply(409);
+  if (optedIn && (!user.emailVerified || !user.email)) return reply(403);
+  await env.DB.prepare(`
+    INSERT INTO promo_consent (user_id, email, opted_in, opted_in_at, opted_out_at, notice_version)
+    VALUES (?, ?, ?, CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP END,
+            CASE WHEN ? = 0 THEN CURRENT_TIMESTAMP END, 'offers-v1')
+    ON CONFLICT(user_id) DO UPDATE SET
+      email = excluded.email, opted_in = excluded.opted_in,
+      opted_in_at = COALESCE(excluded.opted_in_at, promo_consent.opted_in_at),
+      opted_out_at = excluded.opted_out_at, notice_version = excluded.notice_version
+    WHERE promo_consent.opted_in != excluded.opted_in OR promo_consent.email != excluded.email
+  `).bind(user.id, user.email, Number(optedIn), Number(optedIn), Number(optedIn)).run();
+  return reply(200, { optedIn, userId: user.id });
+}
+
 export async function handleGetAuthSession(request, env, corsHeaders = {}) {
   const origin = request.headers.get('Origin');
   if ((origin && !isTrustedBrowserRequest(request, corsHeaders)) || request.headers.get('Sec-Fetch-Site') === 'cross-site') {

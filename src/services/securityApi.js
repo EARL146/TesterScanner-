@@ -107,6 +107,23 @@ export async function claimChristmasPass(plan, verification) {
   return result;
 }
 
+export async function promoPreference(userId, optedIn) {
+  const response = await fetch(`${API_BASE_URL}/api/auth/promo`, {
+    credentials: 'include',
+    cache: 'no-store',
+    ...(optedIn === undefined ? {} : {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, optedIn })
+    })
+  });
+  const result = await response.json();
+  if (!response.ok || !result.success || result.userId !== userId || typeof result.optedIn !== 'boolean') {
+    throw new Error('Email preference unavailable');
+  }
+  return result.optedIn;
+}
+
 export async function fetchAuthSession() {
   const response = await fetch(`${API_BASE_URL}/api/auth/session`, {
     credentials: 'include',
