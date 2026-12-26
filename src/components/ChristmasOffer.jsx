@@ -76,6 +76,15 @@ export function ChristmasClaimDialog({ plan, user, onPaid, onClose }) {
   const [challenge, setChallenge] = useState('');
   const [code, setCode] = useState('');
   const [retry, setRetry] = useState(0);
+  const [resending, setResending] = useState(false);
+  const [reused, setReused] = useState(false);
+  const [remaining, setRemaining] = useState(0);
+  useEffect(() => {
+    if (!remaining) return;
+    const timer = setTimeout(() => setRemaining(remaining - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [remaining]);
+  const enteringCode = challenge && !resending;
   const { navigate } = useRouter();
   const name = plan === 'max' ? 'Max' : 'Pro';
   useEffect(() => {
@@ -96,9 +105,13 @@ export function ChristmasClaimDialog({ plan, user, onPaid, onClose }) {
     setBusy(true);
     setError('');
     try {
-      if (!challenge) {
+      if (!enteringCode) {
         const result = await claimChristmasPass(plan, { token });
         setToken('');
+        setCode('');
+        setRemaining(result.retryAfter || 60);
+        setReused(Boolean(result.reused));
+        setResending(false);
         setChallenge(result.challenge);
         return;
       }
@@ -107,7 +120,8 @@ export function ChristmasClaimDialog({ plan, user, onPaid, onClose }) {
       onPaid({ christmasUser: account });
     } catch (err) {
       if (err.status === 401) return signIn();
-      if (!challenge) { setToken(''); setRetry(n => n + 1); }
+      if (!enteringCode) { setToken(''); setRetry(n => n + 1); }
+      if (err.status === 410) { setChallenge(''); setCode(''); setError(err.message); }
       setError(err.message);
     } finally {
       setBusy(false);
@@ -123,18 +137,28 @@ export function ChristmasClaimDialog({ plan, user, onPaid, onClose }) {
       <s>{plan === 'max' ? '₱290' : '₱58'}</s>{' '}<strong>₱0 <small>($0 USD)</small></strong>
       <p>One pass per account. No payment or automatic renewal.</p>
       {user?.id && <form id="christmas-check" onSubmit={event => { event.preventDefault(); activate(); }}>
-        <p>{challenge ? 'Enter the code sent to' : 'Verify your email to activate'} <b>{user.email}</b></p>
-        {challenge ? <>
+        <p>{enteringCode ? 'Enter the code sent to' : 'Verify your email to activate'} <b>{user.email}</b></p>
+        {enteringCode ? <>
+          <small>{reused && 'No new email was sent. '}Use the {name} email with subject ending in <b>{challenge.slice(0, 8).toUpperCase()}</b>.</small>
           <input aria-label="Activation code" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
             required pattern="[0-9]{6}" placeholder="000000" value={code} autoFocus
+            onPaste={event => {
+              const digits = event.clipboardData.getData('text').replace(/[\s-]/g, '');
+              event.preventDefault();
+              if (/^\d{6}$/.test(digits)) { setCode(digits); setError(''); }
+              else { setCode(''); setError('Paste only the six-digit activation code.'); }
+            }}
             onChange={event => setCode(event.target.value.replace(/\D/g, ''))} />
           <small>Valid for 5 minutes. We’ll email your confirmation after activation.</small>
-          <button type="button" disabled={busy} onClick={() => { setChallenge(''); setCode(''); setError(''); }}>Request a new code</button>
+          <button type="button" disabled={busy || remaining > 0} onClick={() => { setResending(true); setError(''); }}>
+            {remaining ? `Resend available in ${remaining}s` : 'Request a new code'}
+          </button>
         </> : <Turnstile key={retry} plan={plan} onToken={setToken} onError={setError} />}
+        {resending && <button type="button" disabled={busy} onClick={() => { setResending(false); setToken(''); setError(''); }}>Back to current code</button>}
       </form>}
       {error && <p role="alert">{error}</p>}
-      <button type="button" className="button button--primary" disabled={busy || Boolean(user?.id && (challenge ? code.length !== 6 : !token))} onClick={activate}>
-        {busy ? 'Verifying…' : !user?.id ? 'Sign in to claim' : challenge ? `Activate ${name} for free` : 'Send verification code'}
+      <button type="button" className="button button--primary" disabled={busy || Boolean(user?.id && (enteringCode ? code.length !== 6 : !token))} onClick={activate}>
+        {busy ? 'Verifying…' : !user?.id ? 'Sign in to claim' : enteringCode ? `Activate ${name} for free` : 'Send verification code'}
       </button>
       <button type="button" className="button button--secondary" disabled={busy} onClick={onClose}>Cancel</button>
     </dialog>

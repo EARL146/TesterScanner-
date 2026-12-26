@@ -789,7 +789,10 @@ test('Christmas pass requires sign-in and grants Pro or Max once without creatin
       assert.equal(denied.status, token === 'bad-key' ? 503 : 403);
       assert.match((await denied.json()).error, new RegExp(reason));
     }
-    assert.equal((await post({ token: 'pro' })).status, 429);
+    const resumed = await (await post({ token: 'pro' })).json();
+    assert.equal(resumed.challenge, proof.challenge);
+    assert.equal(resumed.reused, true);
+    assert.equal(resumed.retryAfter, 60);
     assert.equal((await post({ ...proof, plan: 'max' })).status, 410);
     assert.equal((await post({ ...proof, code: proof.code === '000000' ? '111111' : '000000' })).status, 400);
     assert.equal((await session(first)).plan, 'free');

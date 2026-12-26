@@ -63,13 +63,22 @@ export async function verifyChristmasCode(request, env, user, { plan, token, cod
       ON CONFLICT(user_id, plan) DO UPDATE SET challenge=excluded.challenge, digest=excluded.digest,
         issued=excluded.issued, attempts=0, consumed=NULL WHERE christmas_codes.issued <= ?
     `).bind(user.id, plan, id, await digest(id, otp), now, now - 60000).run();
-    if (!saved.meta.changes) return fail(429, 'Wait one minute between code requests.');
+    if (!saved.meta.changes) {
+      // Reopening the dialog must not strand the user while the first code is valid.
+      const pending = await env.DB.prepare(`
+        SELECT challenge, issued FROM christmas_codes
+        WHERE user_id = ? AND plan = ? AND consumed IS NULL AND attempts < 5 AND issued > ?
+      `).bind(user.id, plan, now - 60000).first();
+      if (!pending) return fail(429, 'Wait one minute between code requests.');
+      return { status: 200, body: { success: true, challenge: pending.challenge,
+        reused: true, retryAfter: Math.ceil((pending.issued + 60000 - now) / 1000) } };
+    }
     const name = plan === 'max' ? 'Max' : 'Pro';
     const sent = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { Authorization: 'Bearer ' + mail, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: env.MAIL_FROM || 'TesterScan <noreply@testerscan.me>', to: [user.email],
-        subject: 'Verify your TesterScan ' + name + ' Christmas pass',
+        subject: 'Verify your TesterScan ' + name + ' Christmas pass · ' + id.slice(0, 8).toUpperCase(),
         text: `Your TesterScan ${name} activation code is ${otp}. It expires in 5 minutes. Your total is ₱0. Never share this code. Ignore this email if you did not request it.`
       }), signal: AbortSignal.timeout(10000)
     });
