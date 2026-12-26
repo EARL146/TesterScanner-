@@ -1,4 +1,7 @@
-import { getAuthenticatedUser } from './auth.js';
+import { getAuthenticatedUser, isTrustedBrowserRequest } from './auth.js';
+import { christmasOfferActive, withChristmasPass } from './christmas.js';
+import { verifyChristmasCode } from './christmasCode.js';
+import { CHRISTMAS_CAMPAIGN_YEAR, PASS_DAYS } from '../../shared/christmas.js';
 import { parseBoundedJson } from './http.js';
 import { checkRateLimit, hasRateLimitStore } from './redisRateLimit.js';
 
@@ -393,19 +396,20 @@ async function upgradeUserPlan(env, { email, plan }) {
 
 export function handleBillingConfig(env, corsHeaders = {}) {
   const enabled = Boolean(env?.DB && typeof env.DB.prepare === 'function');
+  const christmas = enabled && christmasOfferActive(env);
   const subscriptionPlans = {
     pro: {
       enabled,
-      price: String(QR_PLANS.pro.basePhp),
-      usdPrice: QR_PLANS.pro.usdApprox,
+      price: christmas ? '0' : String(QR_PLANS.pro.basePhp),
+      usdPrice: christmas ? '0.00' : QR_PLANS.pro.usdApprox,
       currency: 'PHP',
       interval: 'month',
       reason: enabled ? null : 'database_unavailable'
     },
     max: {
       enabled,
-      price: String(QR_PLANS.max.basePhp),
-      usdPrice: QR_PLANS.max.usdApprox,
+      price: christmas ? '0' : String(QR_PLANS.max.basePhp),
+      usdPrice: christmas ? '0.00' : QR_PLANS.max.usdApprox,
       currency: 'PHP',
       interval: 'month',
       reason: enabled ? null : 'database_unavailable'
@@ -415,9 +419,9 @@ export function handleBillingConfig(env, corsHeaders = {}) {
   return jsonResponse({
     success: true,
     enabled,
-    provider: enabled ? 'qrph' : null,
+    provider: christmas ? 'christmas' : enabled ? 'qrph' : null,
     mode: enabled ? 'live' : 'unavailable',
-    price: String(QR_PLANS.max.basePhp),
+    price: subscriptionPlans.max.price,
     currency: 'PHP',
     qrUrl: '/qr/payment-qr.png',
     mayaQrUrl: '/qr/maya-qr.png',
@@ -426,6 +430,10 @@ export function handleBillingConfig(env, corsHeaders = {}) {
 }
 
 export async function handleCreateOrder(request, env, corsHeaders = {}) {
+  // A stale browser tab must not create a paid QR order while the offer is free.
+  if (christmasOfferActive(env)) {
+    return jsonResponse({ success: false, error: 'Pro and Max are free this Christmas. Refresh Plans to claim your pass without payment.' }, 409, corsHeaders);
+  }
   if (!env?.DB || typeof env.DB.prepare !== 'function') {
     return jsonResponse({ success: false, error: 'Payment storage is not configured yet.' }, 503, corsHeaders);
   }
@@ -920,6 +928,89 @@ export async function handleClaimReference(request, env, corsHeaders = {}) {
   }
 }
 
+async function sendChristmasConfirmation(env, user, plan) {
+  const email = normalizeEmail(user.email);
+  const key = String(env.RESEND_API_KEY || env.MAIL_API_KEY || '').trim();
+  if (!email || !user.emailVerified || !key) {
+    console.warn('Christmas email skipped. Check verified account email and mail configuration.');
+    return;
+  }
+  const name = QR_PLANS[plan].name;
+  const expiry = new Intl.DateTimeFormat('en-PH', {
+    dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Manila'
+  }).format(new Date(user.christmasExpiresAt));
+  const url = resolveEmailSiteOrigin(env) + '/plans';
+  const subject = `Your TesterScan ${name} Christmas pass is active`;
+  const message = `You received a 100% Christmas discount on TesterScan ${name}. Your total is ₱0. Your pass is active until ${expiry} (Philippine time). There is no automatic renewal.`;
+  const response = await fetch(RESEND_API_URL, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': `christmas-${CHRISTMAS_CAMPAIGN_YEAR}-${user.id}-${plan}`
+    },
+    body: JSON.stringify({
+      from: env.PAYMENT_MAIL_FROM || env.MAIL_FROM || DEFAULT_PAYMENT_MAIL_FROM,
+      to: [email], subject,
+      text: `${subject}\n\n${message}\n\nOpen your plan at ${url} using this email address.\n\nMerry Christmas from TesterScan!`,
+      html: `<div style="max-width:520px;margin:auto;padding:28px;background:#101010;color:#fafafa;border-radius:16px;font:16px/1.6 Arial,sans-serif">
+        <strong style="color:#ffda96">TesterScan · Christmas ${CHRISTMAS_CAMPAIGN_YEAR}</strong>
+        <h1 style="font-size:24px">Your ${name} pass is active</h1>
+        <p>${escapeHtml(message)}</p>
+        <p>Sign in with this email address to access your plan.</p>
+        <a href="${escapeHtml(url)}" style="display:inline-block;background:#ffda96;color:#241805;padding:10px 18px;border-radius:8px;text-decoration:none">Open my plan</a>
+        <p>Merry Christmas from TesterScan!</p></div>`
+    }),
+    signal: AbortSignal.timeout(10000)
+  });
+  if (!response.ok || !(await response.json()).id) throw new Error('Email provider did not confirm submission');
+}
+
+export async function handleChristmasPass(request, env, corsHeaders, ctx) {
+  const now = new Date();
+  if (!christmasOfferActive(env, now)) {
+    return jsonResponse({ success: false, error: 'The Christmas offer is unavailable.' }, 404, corsHeaders);
+  }
+  if (!isTrustedBrowserRequest(request, corsHeaders)) {
+    return jsonResponse({ success: false, error: 'Offer request origin was not accepted.' }, 403, corsHeaders);
+  }
+  const user = await getAuthenticatedUser(request, env);
+  if (!user) return jsonResponse({ success: false, error: 'Sign in to claim your pass.' }, 401, corsHeaders);
+  const parsed = await parseBoundedJson(request, 3072);
+  if (!parsed.ok) return jsonResponse({ success: false, error: parsed.error }, parsed.status, corsHeaders);
+  const plan = parsed.body?.plan;
+  if (plan !== 'pro' && plan !== 'max') {
+    return jsonResponse({ success: false, error: 'Choose Pro or Max.' }, 400, corsHeaders);
+  }
+  const verification = await verifyChristmasCode(request, env, user, parsed.body);
+  if (verification) return jsonResponse(verification.body, verification.status, corsHeaders);
+  // One window per account per season. Upgrading never resets the clock.
+  const expiresAt = new Date(now.getTime() + PASS_DAYS * 86400000).toISOString();
+  let activation;
+  try {
+    activation = await env.DB.prepare(`
+      INSERT INTO christmas_passes (user_id, season, plan, expires_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(user_id, season) DO UPDATE SET plan = 'max'
+      WHERE christmas_passes.plan = 'pro' AND excluded.plan = 'max'
+    `).bind(user.id, CHRISTMAS_CAMPAIGN_YEAR, plan, expiresAt).run();
+  } catch (error) {
+    console.error('Christmas pass storage unavailable', error.message);
+    return jsonResponse({ success: false, error: 'Free activation is temporarily unavailable. Please try again later. No payment is needed.' }, 503, corsHeaders);
+  }
+  const updated = await withChristmasPass(user, env);
+  if (!updated.christmasExpiresAt) {
+    return jsonResponse({ success: false, error: 'Your Christmas pass has already expired.' }, 409, corsHeaders);
+  }
+  // Only an insert or a Pro-to-Max change should generate a confirmation.
+  if (activation.meta?.changes === 1) {
+    const delivery = sendChristmasConfirmation(env, updated, plan)
+      .catch(() => console.error('Christmas confirmation email failed. The pass remains active.'));
+    if (ctx?.waitUntil) ctx.waitUntil(delivery);
+    else await delivery;
+  }
+  return jsonResponse({ success: true, user: updated }, 200, corsHeaders);
+}
+
 export async function verifyPaidAccess(request, env, { orderId, orderToken, requiredPlan = 'pro' } = {}) {
   if (!env?.DB || typeof env.DB.prepare !== 'function') return { allowed: false, plan: 'free' };
 
@@ -927,22 +1018,11 @@ export async function verifyPaidAccess(request, env, { orderId, orderToken, requ
   const needed = tierRank[requiredPlan] ?? 1;
 
   // 1. Check authenticated user session plan in D1.
-  const authUser = await getAuthenticatedUser(request, env).catch(() => null);
-  if (authUser?.email) {
-    try {
-      const row = await env.DB.prepare(`
-        SELECT plan, plan_expires_at AS planExpiresAt
-        FROM users
-        WHERE email = ? AND plan_expires_at > datetime('now')
-        LIMIT 1
-      `).bind(authUser.email).first();
-      const userPlan = normalizePlan(row?.plan) || 'free';
-      if ((tierRank[userPlan] || 0) >= needed) {
-        return { allowed: true, plan: userPlan, planExpiresAt: row?.planExpiresAt || null };
-      }
-    } catch {
-      // Fall through to order check if schema columns are not present in a test stub.
-    }
+  const user = await getAuthenticatedUser(request, env).catch(() => null);
+  const authUser = await withChristmasPass(user, env).catch(() => user);
+  const userPlan = normalizePlan(authUser?.plan) || 'free';
+  if (authUser && tierRank[userPlan] >= needed) {
+    return { allowed: true, plan: userPlan, planExpiresAt: authUser.planExpiresAt };
   }
 
   // 2. Check a paid order ID + cryptographic HMAC orderToken (prevents orderId enumeration hijacking).

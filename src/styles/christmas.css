@@ -1,0 +1,295 @@
+@media screen {
+  .is-christmas :is(.brand, .login-card__brand-emblem) {
+    position: relative;
+  }
+
+  /* The shield sets the height of each brand link. Scale the hat with it. */
+  .is-christmas :is(.brand, .login-card__brand-emblem, .intro-shield-wrap)::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: -30%;
+    left: 0;
+    height: 56%;
+    aspect-ratio: 80 / 52;
+    transform: translateX(-14%);
+    background: url('/assets/santa-hat.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  .is-christmas .mobile-brand .brand::after {
+    top: -15%;
+    height: 43%;
+    transform: none;
+  }
+
+  .is-christmas :is(.hero, .login-card, .assessment-panel, .mac-assess-card)::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    right: -1.5%;
+    width: clamp(66px, 7.5vw, 96px);
+    aspect-ratio: 2 / 3;
+    background: url('/assets/parol.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  .is-christmas .login-card::after {
+    right: 3%;
+    width: 52px;
+  }
+
+  .is-christmas :is(.assessment-panel, .mac-assess-card)::after {
+    right: 3%;
+    width: clamp(42px, 7%, 76px);
+    filter: drop-shadow(0 2px 5px #31180899);
+  }
+
+  /* A continuous strand across the hero and a smaller one on the scan card. */
+  .is-christmas :is(.hero, .assessment-panel, .mac-assess-card)::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    height: 58px;
+    background: url('/assets/christmas-lights.svg') center top / clamp(300px, 30vw, 440px) auto repeat-x;
+    pointer-events: none;
+  }
+
+  .is-christmas :is(.assessment-panel, .mac-assess-card)::before {
+    width: 100%;
+    background-size: 264px auto;
+    background-position: right top;
+    mask-image: linear-gradient(90deg, transparent 8%, #000 56%);
+  }
+
+  /* Use the existing space between Settings and Assessment scope, even in the drawer. */
+  .is-christmas .sidebar-scope-bottom {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .is-christmas .sidebar-scope-bottom::before,
+  .is-christmas .pricing-section::after {
+    content: '';
+    background: url('/assets/christmas-village.svg') center / contain no-repeat;
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+    pointer-events: none;
+  }
+
+  .is-christmas .sidebar-scope-bottom::before {
+    flex: 1 1 0;
+    margin-inline: 5%;
+    max-height: 124px;
+    margin-top: auto;
+  }
+
+  .is-christmas .pricing-section::after {
+    position: absolute;
+    width: 24%;
+    right: 1%;
+    top: 34px;
+    aspect-ratio: 320 / 154;
+  }
+
+  .is-christmas .app-content { position: relative; }
+  .is-christmas .app-content:not(:has(.assessment-panel))::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 28px;
+    background: url('/assets/christmas-lights.svg') center top / 216px auto repeat-x;
+    mask-image: linear-gradient(90deg, transparent, #000 32%, #000 85%, transparent);
+    pointer-events: none;
+  }
+
+  .is-christmas [data-theme="light"] .app-content::before {
+    filter: brightness(.83) saturate(1.5);
+  }
+
+  /* Keep snow behind the illustration, outside the form and away from the text. */
+  .is-christmas .hero-art__halo {
+    display: block;
+    position: absolute;
+    inset: -10% -25% -5% -12%;
+    overflow: clip;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse, transparent 19%, #000 59%, transparent 75%);
+  }
+
+  .is-christmas :is(.hero-art__halo, .intro-splash__vignette, .mobile-fullscreen-menu__bg)::before,
+  .is-christmas .login-page--reference::after {
+    content: '';
+    position: absolute;
+    inset: -100px -30px 0;
+    background: url('/assets/christmas-snow.svg') center / 380px 320px repeat;
+    opacity: .78;
+    pointer-events: none;
+  }
+
+  .is-christmas .login-page--reference::after {
+    position: fixed;
+    z-index: -1;
+    opacity: .52;
+  }
+
+  .is-christmas .intro-splash__vignette::before,
+  .is-christmas .login-page--reference::after {
+    inset: calc(-100px - 8vw) -10vh -8vw;
+    rotate: -8deg;
+  }
+
+  .is-christmas .intro-splash__vignette::before {
+    mask-image: radial-gradient(ellipse, transparent 18%, #000 68%);
+    opacity: .6;
+  }
+
+  .is-christmas .login-layout::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 48px;
+    background: url('/assets/christmas-lights.svg') center top / clamp(218px, 25vw, 360px) auto repeat-x;
+    mask-image: linear-gradient(90deg, transparent 14%, black 35%, black 76%, transparent);
+    pointer-events: none;
+  }
+
+  .christmas-offer, .christmas-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    border: 1px solid #a272394f;
+    border-radius: 999px;
+    background: linear-gradient(110deg, #362318, #1e1912 62%, #251d13);
+    color: #ffdda3;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    padding: 7px 12px;
+  }
+
+  .christmas-offer > svg:first-child {
+    color: #ffb076;
+  }
+
+  .christmas-offer > b { display: none; }
+  .christmas-offer:hover { border-color: #e2ae61; color: #ffefd5; }
+  .hero__copy .christmas-offer { margin: clamp(20px, 3vw, 36px) 0 17px; }
+  .topbar-actions .christmas-offer { font-size: 11px; }
+
+  .is-christmas :is(.pricing-matrix .pricing-matrix__price, .upgrade-plan-card__price) s + strong {
+    color: #ffda96;
+  }
+
+  .pricing-matrix__price:has(s) { white-space: normal; }
+  .is-christmas :is(.pricing-matrix__price, .upgrade-plan-card__price) s {
+    opacity: .72;
+    font-size: .95em;
+  }
+
+  .is-christmas [data-theme="light"] .upgrade-plan-card__price s + strong {
+    color: #894713;
+  }
+
+  .christmas-preview {
+    width: min(370px, 92vw);
+    padding: 40px 26px 24px;
+    border: 1px solid #755638;
+    border-radius: 18px;
+    background: url('/assets/christmas-lights.svg') center top / 260px auto repeat-x,
+      radial-gradient(ellipse at top, #352419, transparent 70%), #101010;
+    color: #faf8f4;
+    text-align: center;
+    white-space: normal;
+    box-shadow: 0 18px 64px #0009;
+  }
+
+  .christmas-preview::backdrop { background: #000a; }
+  #christmas-check { display: grid; gap: 10px; margin-bottom: 16px; overflow-wrap: anywhere; }
+  #christmas-check input { width: 100%; min-width: 0; background: #080808; color: white; border: 1px solid #ad8750; border-radius: 10px; padding: 12px; text-align: center; font: 22px monospace; letter-spacing: .28em; }
+  #christmas-check button { background: none; border: 0; color: #ffda96; cursor: pointer; }
+  .christmas-preview .button:disabled { opacity: .55; }
+  .christmas-preview > svg { margin: 0 auto; color: #ffd895; }
+  .is-christmas .christmas-preview h3 { margin: 14px 0 0; color: #fff; font-size: 20px; }
+  .christmas-preview p { margin: 8px 0 16px; font-size: 13px; font-weight: 400; color: #ccc8bf; }
+  .christmas-preview strong { font-size: 29px; color: #ffda96; }
+  .christmas-preview small { font-size: 13px; }
+  .christmas-preview .button { width: 100%; }
+  .christmas-preview .button--primary { background: #ffdaa2; color: #271709; }
+  .christmas-preview .button--secondary { margin-top: 8px; background: transparent; color: #fff; }
+  .christmas-preview p[role="alert"] { color: #ffaaa3; }
+}
+
+@media screen and (max-width: 960px) {
+  .is-christmas .pricing-section::after { display: none; }
+}
+
+/* On phones the illustration sits below the form. Keep the lantern with it. */
+@media screen and (max-width: 760px) {
+  .hero__copy .christmas-offer { margin-top: 10px; }
+  .is-christmas .hero::before { background-size: 195px auto; }
+  .is-christmas .app-content:not(:has(.assessment-panel))::before { background-size: 166px auto; }
+  .is-christmas .login-layout::before { mask-image: linear-gradient(90deg, transparent 42%, black 80%); }
+  .is-christmas :is(.assessment-panel, .mac-assess-card)::after { width: 38px; }
+  .is-christmas :is(.assessment-panel, .mac-assess-card)::before { background-size: 186px auto; }
+  .is-christmas .hero::after {
+    grid-row: 2;
+    top: -12px;
+    width: min(15%, 84px);
+  }
+}
+
+@media screen and (max-width: 640px) {
+  .topbar-actions .christmas-offer { padding: 6px 8px; gap: 5px; font-size: 10px; }
+  .topbar-actions .christmas-offer :is(span, svg:last-child) { display: none; }
+  .topbar-actions .christmas-offer b { display: inline; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .is-christmas .intro-shield-wrap::after {
+    animation: christmas-hat-in .5s 1.6s backwards;
+  }
+
+  @keyframes christmas-hat-in {
+    from { opacity: 0; }
+  }
+
+  /* A short arrival animation. Leave the page still once the visitor settles in. */
+  .is-christmas .intro-splash__vignette::before,
+  .is-christmas .login-page--reference::after,
+  .is-christmas:not(:has(.intro-splash)) .hero-art__halo::before {
+    animation: christmas-drift 5s ease-out both;
+  }
+
+  .is-christmas:not(:has(.intro-splash)) .hero::before,
+  .is-christmas .login-layout::before {
+    animation: christmas-glow 2.4s ease-in-out 2;
+  }
+
+  .is-christmas:not(:has(.intro-splash)) .hero::after,
+  .is-christmas .login-card::after {
+    transform-origin: center top;
+    animation: christmas-sway 4s ease-in-out;
+  }
+
+  @keyframes christmas-drift {
+    to { transform: translate(20px, 96px); }
+  }
+
+  @keyframes christmas-glow {
+    50% { opacity: .65; }
+  }
+
+  @keyframes christmas-sway {
+    20% { transform: rotate(4deg); }
+    55% { transform: rotate(-3deg); }
+    83% { transform: rotate(1deg); }
+  }
+}

@@ -91,6 +91,22 @@ export async function verifyEmailSignInCode({ email, challengeId, code }) {
   return payload;
 }
 
+export async function claimChristmasPass(plan, verification) {
+  const response = await fetch(`${API_BASE_URL}/api/billing/christmas`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ plan, ...verification })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.success || !(verification.token ? result.challenge : result.user?.christmasExpiresAt)) {
+    const error = new Error(result.error || 'Could not activate your Christmas pass. Please try again.');
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
 export async function fetchAuthSession() {
   const response = await fetch(`${API_BASE_URL}/api/auth/session`, {
     credentials: 'include',

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ArrowRight, BadgeCheck, Check, Layers, QrCode, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
 import { formatDate } from '../services/securityApi';
 import QrCheckoutModal from './QrCheckoutModal';
+import { christmasOffer, rememberChristmasPlan, selectedChristmasPlan } from '../lib/christmas';
+import { ChristmasLabel, ChristmasPrice } from './ChristmasOffer';
 
 const FREE_FEATURES = [
   'HTTPS and HTTP redirect status',
@@ -19,7 +21,7 @@ const PRO_FEATURES = [
 ];
 
 const MAX_FEATURES = [
-  'Includes full access to the ₱58 ($1) Pro plan',
+  christmasOffer ? 'Includes full access to Pro' : 'Includes full access to the ₱58 ($1) Pro plan',
   'Passive inspection of public, same-origin JavaScript bundles',
   'API routes, client settings, and recognizable key or token patterns',
   'Masked evidence, risk levels, scan coverage, and recommended next steps'
@@ -50,6 +52,15 @@ export default function UpgradePlans({
   const isProUnlocked = activePlan === 'pro' || activePlan === 'max';
   const isMaxUnlocked = activePlan === 'max';
 
+  useEffect(() => {
+    if (!user?.id) return;
+    const plan = selectedChristmasPlan();
+    if (!plan) return;
+    rememberChristmasPlan('');
+    if (plan === 'plans' || isMaxUnlocked || (isProUnlocked && plan === 'pro')) return;
+    setCheckoutPlan(plan);
+  }, [user?.id, isMaxUnlocked, isProUnlocked]);
+
   const focusAssessment = () => {
     navigate('/dashboard');
     window.setTimeout(() => window.dispatchEvent(new Event('testerscan:focus-assessment')), 100);
@@ -68,9 +79,13 @@ export default function UpgradePlans({
           <div>
             <span className="section-kicker"><Sparkles size={12} /> TESTERSCAN PLANS</span>
             <h2 id="upgrade-plans-title">Choose what fits your workflow</h2>
-            <p>Start with a free configuration snapshot, then unlock report-specific server fixes or add a passive frontend JavaScript scan via instant QR Ph / GCash / Maya checkout.</p>
+            <p>{christmasOffer
+              ? 'Claim Pro or Max for ₱0. Your 30-day pass starts on activation and keeps the same expiry if you upgrade.'
+              : 'Start with a free configuration snapshot, then unlock report-specific server fixes or add a passive frontend JavaScript scan via instant QR Ph / GCash / Maya checkout.'}</p>
           </div>
-          <span className="upgrade-plans__billing-note"><QrCode size={12} aria-hidden="true" /> 30-day access · GCash, Maya &amp; QR Ph</span>
+          {christmasOffer
+            ? <ChristmasLabel />
+            : <span className="upgrade-plans__billing-note"><QrCode size={12} aria-hidden="true" /> 30-day access · GCash, Maya &amp; QR Ph</span>}
         </div>
 
         {(isProUnlocked || justUnlocked) && (
@@ -123,7 +138,9 @@ export default function UpgradePlans({
             </div>
             <h3>Pro</h3>
             <p className="upgrade-plan-card__description">Ready-to-review server and CDN fixes, tailored to a saved report.</p>
-            <div className="upgrade-plan-card__price"><strong>₱58</strong><span>~$1 USD · 30 days</span></div>
+            <div className="upgrade-plan-card__price">{christmasOffer
+              ? <ChristmasPrice original="₱58" />
+              : <><strong>₱58</strong><span>~$1 USD · 30 days</span></>}</div>
             {isProUnlocked ? (
               <button
                 type="button"
@@ -138,14 +155,14 @@ export default function UpgradePlans({
                 className="upgrade-plan-card__button"
                 onClick={() => setCheckoutPlan('pro')}
               >
-                Upgrade to Pro <ArrowRight size={15} />
+                {christmasOffer ? 'Get Pro free' : 'Upgrade to Pro'} <ArrowRight size={15} />
               </button>
             )}
-            <p className="upgrade-plan-card__action-note">Pay via GCash, Maya, or QR Ph · Unlocks automatically in seconds.</p>
+            {!christmasOffer && <p className="upgrade-plan-card__action-note">Pay via GCash, Maya, or QR Ph · Unlocks automatically in seconds.</p>}
             <div className="upgrade-plan-card__divider" />
             <span className="upgrade-plan-card__includes">PRO · REMEDIATION PACK</span>
             <PlanFeatures items={PRO_FEATURES} />
-            <p className="upgrade-plan-card__return-note">No recurring auto-charge. Confirmation receipt emailed from noreply@testerscan.me.</p>
+            {!christmasOffer && <p className="upgrade-plan-card__return-note">No recurring auto-charge. Confirmation receipt emailed from noreply@testerscan.me.</p>}
           </article>
 
           <article className="upgrade-plan-card upgrade-plan-card--max">
@@ -155,7 +172,9 @@ export default function UpgradePlans({
             </div>
             <h3>Max</h3>
             <p className="upgrade-plan-card__description">Everything in Pro, plus a passive scan of public frontend JavaScript.</p>
-            <div className="upgrade-plan-card__price"><strong>₱290</strong><span>~$5 USD · 30 days</span></div>
+            <div className="upgrade-plan-card__price">{christmasOffer
+              ? <ChristmasPrice original="₱290" />
+              : <><strong>₱290</strong><span>~$5 USD · 30 days</span></>}</div>
             {isMaxUnlocked ? (
               <button
                 type="button"
@@ -170,10 +189,10 @@ export default function UpgradePlans({
                 className="upgrade-plan-card__button"
                 onClick={() => setCheckoutPlan('max')}
               >
-                {activePlan === 'pro' ? 'Upgrade to Max' : 'Start Max'} <ArrowRight size={15} />
+                {christmasOffer ? 'Get Max free' : activePlan === 'pro' ? 'Upgrade to Max' : 'Start Max'} <ArrowRight size={15} />
               </button>
             )}
-            <p className="upgrade-plan-card__action-note">Pay via GCash, Maya, or QR Ph · Instant 30-day Max access.</p>
+            {!christmasOffer && <p className="upgrade-plan-card__action-note">Pay via GCash, Maya, or QR Ph · Instant 30-day Max access.</p>}
             <div className="upgrade-plan-card__divider" />
             <span className="upgrade-plan-card__includes">MAX · FULL BUNDLE</span>
             <PlanFeatures items={MAX_FEATURES} />
@@ -182,6 +201,7 @@ export default function UpgradePlans({
       </section>
 
       <QrCheckoutModal
+        user={user}
         open={Boolean(checkoutPlan)}
         plan={checkoutPlan || 'pro'}
         userEmail={user?.email || activePlanMeta?.email || ''}

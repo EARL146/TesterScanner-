@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 154" fill="none">
+  <defs>
+    <radialGradient id="light">
+      <stop stop-color="#ffda86" stop-opacity=".8"/>
+      <stop offset=".36" stop-color="#ffaf4c" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#ff9321" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="snow" x2="0" y2="1">
+      <stop stop-color="#d7e2ec" stop-opacity=".58"/>
+      <stop offset="1" stop-color="#8097ac" stop-opacity="0"/>
+    </linearGradient>
+    <g id="fir" stroke-linejoin="round">
+      <path fill="#233337" stroke="#819294" d="M0-60-9-38l5-2-10 18 7-2L-18-5l16-4v9h4v-9l16 4L7-24l7 2L4-40l5 2Z"/>
+      <path d="m0-60-9 22 8-6 7 4-6-13-2 5Zm-5 23-9 15 13-7 11 5-6-10 2 6-8-5-6 5Zm-4 17L-18-5l17-8 14 6-5-9 1 4-9-6-11 6Z" fill="#bbc9cd"/>
+    </g>
+    <g id="bulb">
+      <circle r="8" fill="url(#light)"/>
+      <circle r="1.65" fill="#fff2b4"/>
+    </g>
+    <g id="window">
+      <circle r="17" fill="url(#light)"/>
+      <rect x="-5" y="-6" width="10" height="12" rx="1" fill="#ffcf78" stroke="#ffe5a6"/>
+      <path d="M0-6V6M-5-1H5" stroke="#69411e" stroke-width="1.5"/>
+      <path d="M-7 7H7" stroke="#e4dfd6" stroke-width="2"/>
+    </g>
+    <g id="cabin" stroke-linejoin="round">
+      <path fill="#26272a" stroke="#b1a99b" d="M0 0v-34l25-27h41l18 27V0Z"/>
+      <path d="M50-34V0M53-26h30M53-21h30M53-16h30M53-11h30M53-6h30" stroke="#65584d"/>
+      <path d="M25-61h41l22 29H49Z" fill="#84909b" stroke="#c6d0d9"/>
+      <path d="M24-61h42l16 21-11-2-6 3-6-3-9 2-10-4Z" fill="#d6dee4"/>
+      <path d="M56-47v-19h8v21" fill="#483733" stroke="#c5aca0"/>
+      <path d="M54-66h12M-4-32l29-31 26 30h37" stroke="#e5e9ef" stroke-width="4" stroke-linecap="round"/>
+      <path d="M19 0v-18a6 6 0 0 1 12 0V0" fill="#916035" stroke="#f4ba70"/>
+      <use href="#window" x="9" y="-16"/>
+      <use href="#window" x="41" y="-16"/>
+      <use href="#window" x="67" y="-16"/>
+      <use href="#window" transform="translate(25 -38) scale(.78)"/>
+      <use href="#bulb" x="25" y="-25"/>
+      <path d="M52-29h34M0-31l25-26 22 26" stroke="#ffcf83" stroke-width="2.2" stroke-linecap="round" stroke-dasharray=".2 5"/>
+    </g>
+    <path id="spark" d="m0-6 1.2 5L5 0 1 1 0 6-1 1-5 0-1-1Z" fill="#ffe2ab"/>
+  </defs>
+  <g fill="#efede4" opacity=".72">
+    <circle cx="18" cy="69" r="1"/><circle cx="79" cy="36" r="1.1"/><circle cx="97" cy="54" r="1.3"/>
+    <circle cx="131" cy="19" r="1.1"/><circle cx="138" cy="47" r="1.4"/><circle cx="203" cy="30" r="1.2"/>
+    <circle cx="246" cy="46" r="1.4"/><circle cx="269" cy="26" r="1"/><circle cx="299" cy="56" r="1.3"/>
+  </g>
+  <use href="#spark" x="47" y="44"/><use href="#spark" x="114" y="32"/><use href="#spark" x="230" y="19"/>
+  <path d="M0 124Q56 76 133 93T320 97v34H0Z" fill="#4f606b" opacity=".48"/>
+  <g opacity=".55">
+    <use href="#fir" transform="translate(75 110) scale(.95)"/>
+    <use href="#fir" transform="translate(136 111) scale(.82)"/>
+    <use href="#fir" transform="translate(224 110) scale(1.12)"/>
+    <use href="#fir" transform="translate(294 110) scale(.72)"/>
+  </g>
+  <use href="#cabin" transform="translate(213 116) scale(.76)"/>
+  <use href="#fir" transform="translate(43 120) scale(1.06)"/>
+  <use href="#cabin" transform="translate(60 126) scale(1.04)"/>
+  <path d="M122 50c11-13-20-9-6-28-5 15 26 10 6 28Z" fill="#b5bdc6" opacity=".45"/>
+  <use href="#fir" transform="translate(21 131) scale(.73)"/>
+  <use href="#fir" transform="translate(280 126) scale(1.42)"/>
+  <use href="#fir" transform="translate(304 128) scale(.82)"/>
+  <path d="M1 132Q82 104 154 126T320 115V147H0Z" fill="url(#snow)"/>
+  <path d="M0 132Q82 104 154 126T320 115" stroke="#c1cdd3"/>
+  <use href="#fir" transform="translate(177 138) scale(1.84)"/>
+  <circle cx="177" cy="24" r="25" fill="url(#light)"/>
+  <path fill="#ffdd8d" stroke="#fff1c0" d="m177 13 3 7 8 .7-6 5.3 2 8-7-4-7 4 2-8-6-5.3 8-.7Z"/>
+  <path d="M165 60q11 2 22-8m-28 34q21-1 34-14m-39 40q21 0 45-14" stroke="#daa966" stroke-width="1.5"/>
+  <use href="#bulb" x="165" y="60"/><use href="#bulb" x="176" y="59"/><use href="#bulb" x="187" y="52"/>
+  <use href="#bulb" x="159" y="86"/><use href="#bulb" x="172" y="84"/><use href="#bulb" x="184" y="79"/><use href="#bulb" x="193" y="72"/>
+  <use href="#bulb" x="154" y="112"/><use href="#bulb" x="166" y="111"/><use href="#bulb" x="178" y="108"/><use href="#bulb" x="189" y="104"/><use href="#bulb" x="199" y="98"/>
+  <path d="M26 146q56-21 131-11t151-8v27H26Z" fill="url(#snow)"/>
+  <path d="M26 146q56-21 131-11t151-8" stroke="#cdd5dd" stroke-width="1.5"/>
+</svg>

@@ -2,6 +2,8 @@ import React from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, QrCode, Sparkles } from 'lucide-react';
 import { Link } from '../lib/router';
 import { formatDate } from '../services/securityApi';
+import { christmasOffer } from '../lib/christmas';
+import { ChristmasPrice, ChristmasLabel } from './ChristmasOffer';
 
 const PRO_FEATURES = [
   'Findings-specific configs for five platforms',
@@ -30,7 +32,7 @@ export default function ProToolsPricing({ report, payError, onStartCheckout }) {
       <div>
         <span className="section-kicker">REPORT / PRO TOOLS</span>
         <h1 id="pro-tools-title">Pro tools</h1>
-        <p><b>TARGET:</b> {host} <i /> {formatDate(report?.assessedAt)} <i /> 30-day access via QR Ph / GCash / Maya</p>
+        <p><b>TARGET:</b> {host} <i /> {formatDate(report?.assessedAt)} <i /> {christmasOffer ? '30 days free' : '30-day access via QR Ph / GCash / Maya'}</p>
       </div>
       <Link className="button button--secondary" to={`/reports/${encodeURIComponent(report?.id || '')}`}><ArrowLeft size={15} /> Back to report</Link>
     </header>
@@ -38,7 +40,7 @@ export default function ProToolsPricing({ report, payError, onStartCheckout }) {
     <div className="pro-tools-plan-grid">
       <article className="pro-tools-price-card">
         <div className="pro-tools-price-card__eyebrow">01 · PRO REMEDIATION</div>
-        <div className="pro-tools-price-card__price"><strong>₱58</strong><span>~$1 USD · 30 days</span></div>
+        <div className="pro-tools-price-card__price">{christmasOffer ? <ChristmasPrice original="₱58" /> : <><strong>₱58</strong><span>~$1 USD · 30 days</span></>}</div>
         <p className="pro-tools-price-card__description">Practical fix guides and ready-to-paste server configs for this domain.</p>
         <FeatureList items={PRO_FEATURES} />
         <button
@@ -52,8 +54,8 @@ export default function ProToolsPricing({ report, payError, onStartCheckout }) {
 
       <article className="pro-tools-price-card pro-tools-price-card--max">
         <div className="pro-tools-price-card__eyebrow"><span>02 · MAX · PRO + FRONTEND SCAN</span><span className="pro-tools-recommended">RECOMMENDED</span></div>
-        <div className="pro-tools-price-card__price"><strong>₱290</strong><span>~$5 USD · 30 days</span></div>
-        <div className="pro-tools-price-card__includes-pro"><Check size={18} strokeWidth={2.5} aria-hidden="true" /><span>INCLUDES FULL ACCESS TO ₱58 PRO PLAN</span></div>
+        <div className="pro-tools-price-card__price">{christmasOffer ? <ChristmasPrice original="₱290" /> : <><strong>₱290</strong><span>~$5 USD · 30 days</span></>}</div>
+        <div className="pro-tools-price-card__includes-pro"><Check size={18} strokeWidth={2.5} aria-hidden="true" /><span>INCLUDES FULL ACCESS TO {christmasOffer ? '' : '₱58 '}PRO PLAN</span></div>
         <span className="pro-tools-price-card__list-label">PLUS FRONTEND SCAN:</span>
         <FeatureList items={MAX_FEATURES} />
         <button
@@ -80,8 +82,8 @@ export default function ProToolsPricing({ report, payError, onStartCheckout }) {
       </div>
     </section>
 
-    <div className="pro-tools-disclaimer"><QrCode size={15} /><span>Instant automatic unlock via GCash, Maya, or QR Ph with unique centavo verification. TesterScan does not modify your site.</span></div>
-    {import.meta.env.DEV && <nav className="pro-tools-preview-actions" aria-label="Local plan previews">
+    {christmasOffer ? <ChristmasLabel /> : <div className="pro-tools-disclaimer"><QrCode size={15} /><span>Instant automatic unlock via GCash, Maya, or QR Ph with unique centavo verification. TesterScan does not modify your site.</span></div>}
+    {import.meta.env.DEV && !christmasOffer && <nav className="pro-tools-preview-actions" aria-label="Local plan previews">
       <span>LOCAL PREVIEW · NO PAYMENT</span>
       <a href={`/reports/${encodeURIComponent(report?.id || '')}/pro?preview=pro`}>Preview Pro</a>
       <a href={`/reports/${encodeURIComponent(report?.id || '')}/pro?preview=max`}>Preview Max</a>

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import worker from './index.js';
-import { parsePaymentSms } from './billing.js';
+import { parsePaymentSms, verifyPaidAccess } from './billing.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const originalFetch = globalThis.fetch;
@@ -17,7 +17,7 @@ afterEach(() => {
 function createD1FromMigrations() {
   const sqlite = new DatabaseSync(':memory:');
   const migrationsDir = path.resolve(__dirname, '../migrations');
-  for (const file of ['0001_initial.sql', '0003_google_profile.sql', '0006_qr_payments_and_stats.sql', '0007_user_assessments.sql', '0008_welcome_email.sql']) {
+  for (const file of ['0001_initial.sql', '0003_google_profile.sql', '0006_qr_payments_and_stats.sql', '0007_user_assessments.sql', '0008_welcome_email.sql', '0009_christmas_passes.sql', '0010_christmas_verification.sql']) {
     const sqlPath = path.join(migrationsDir, file);
     if (fs.existsSync(sqlPath)) {
       sqlite.exec(fs.readFileSync(sqlPath, 'utf8'));
@@ -652,6 +652,214 @@ async function seedSignedInUser(db, { id, email, displayName, rawToken }) {
   await db.prepare(`INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)`)
     .bind(tokenHash, id, expiresAt).run();
 }
+
+test('Christmas production pricing and checkout follow Manila time and block stale paid orders', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-30T15:59:59Z') });
+  const db = createD1FromMigrations();
+  const origin = 'https://testerscan.me';
+  const api = 'https://api.testerscan.me';
+  const env = { DB: db, ALLOWED_ORIGIN: origin, CHRISTMAS_OFFER: 'enabled' };
+  const headers = { Origin: origin, 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-site' };
+  async function prices() {
+    const res = await worker.fetch(new Request(api + '/api/billing/config', { headers }), env);
+    const { subscriptionPlans: plans } = await res.json();
+    return [plans.pro.price, plans.max.price, plans.pro.usdPrice, plans.max.usdPrice];
+  }
+  const normal = ['58', '290', '1.00', '5.00'];
+  assert.deepEqual(await prices(), normal);
+  t.mock.timers.tick(1000);
+  assert.deepEqual(await prices(), ['0', '0', '0.00', '0.00']);
+  const preflight = await worker.fetch(new Request(api + '/api/billing/christmas', {
+    method: 'OPTIONS', headers: { ...headers, 'Access-Control-Request-Method': 'POST' }
+  }), env);
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.equal(preflight.headers.get('Access-Control-Allow-Credentials'), 'true');
+  for (const plan of ['pro', 'max']) {
+    const order = await worker.fetch(new Request(api + '/api/create-order', {
+      method: 'POST', headers, body: JSON.stringify({ plan, email: 'buyer@example.test' })
+    }), env);
+    assert.equal(order.status, 409);
+  }
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM payment_orders').get().n, 0);
+  t.mock.timers.setTime(Date.parse('2026-12-31T16:00:00Z'));
+  assert.deepEqual(await prices(), normal);
+  t.mock.timers.setTime(Date.parse('2027-12-25T00:00:00Z'));
+  assert.deepEqual(await prices(), normal);
+});
+
+function mockChristmasVerification(env, messages = []) {
+  Object.assign(env, { MAIL_API_KEY: 'test', TURNSTILE_SECRET_KEY: 'test', OTP_PEPPER: 'x'.repeat(40) });
+  let code;
+  globalThis.fetch = async (url, init) => {
+    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+      const token = init.body.get('response');
+      return Response.json({ success: token !== 'invalid', hostname: new URL(env.ALLOWED_ORIGIN).hostname, action: 'christmas_' + token });
+    }
+    assert.equal(url, 'https://api.resend.com/emails');
+    const message = JSON.parse(init.body);
+    if (message.subject.startsWith('Verify')) code = message.text.match(/code is (\d{6})/)[1];
+    else messages.push({ url, key: init.headers['Idempotency-Key'], ...message });
+    return Response.json({ id: 'test-message' });
+  };
+  return async (request, inspect) => {
+    const { plan } = await request.json();
+    const post = fields => worker.fetch(new Request(request.url, {
+      method: 'POST', headers: request.headers, body: JSON.stringify({ plan, ...fields })
+    }), env);
+    const start = await post({ token: plan });
+    if (!start.ok) return start;
+    const { challenge } = await start.json();
+    assert.ok(challenge && code);
+    const proof = { challenge, code };
+    if (inspect) return inspect(post, proof);
+    return post(proof);
+  };
+}
+
+test('Free login survives a missing Christmas migration and activation succeeds once 0009 is applied', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-25T00:00:00Z') });
+  const db = createD1FromMigrations();
+  const origin = 'https://testerscan.me';
+  const env = { DB: db, ALLOWED_ORIGIN: origin, CHRISTMAS_OFFER: 'enabled' };
+  const token = 'f'.repeat(48);
+  const headers = { Origin: origin, Cookie: '__Host-testerscan_session=' + token, 'Content-Type': 'application/json' };
+  await seedSignedInUser(db, { id: 'free', email: 'free@example.test', displayName: 'Free', rawToken: token });
+  const session = async () => (await (await worker.fetch(new Request('https://api.testerscan.me/api/auth/session', { headers }), env)).json()).user;
+  const verify = mockChristmasVerification(env);
+  const activate = () => verify(new Request('https://api.testerscan.me/api/billing/christmas', {
+    method: 'POST', headers, body: JSON.stringify({ plan: 'max' })
+  }));
+  db.sqlite.exec('DROP TABLE christmas_passes');
+  assert.equal((await session()).plan, 'free');
+  const log = t.mock.method(console, 'error', () => {});
+  assert.equal((await activate()).status, 503);
+  assert.equal(log.mock.callCount(), 1);
+  assert.equal((await session()).plan, 'free');
+  db.sqlite.exec(fs.readFileSync(path.resolve(__dirname, '../migrations/0009_christmas_passes.sql'), 'utf8'));
+  t.mock.timers.tick(61000);
+  assert.equal((await activate()).status, 200);
+  assert.equal((await session()).plan, 'max');
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM payment_orders').get().n, 0);
+});
+
+test('Christmas pass requires sign-in and grants Pro or Max once without creating a payment', async (t) => {
+  const start = Date.parse('2026-12-16T12:00:00Z');
+  t.mock.timers.enable({ apis: ['Date'], now: start });
+  const db = createD1FromMigrations();
+  const origin = 'http://127.0.0.1:5178';
+  const env = { DB: db, ALLOWED_ORIGIN: origin, CHRISTMAS_OFFER: 'enabled', MAIL_API_KEY: 'test-only' };
+  const messages = [];
+  const verify = mockChristmasVerification(env, messages);
+  const first = 'a'.repeat(48);
+  const second = 'b'.repeat(48);
+  for (const token of [first, second]) {
+    const id = token[0];
+    await seedSignedInUser(db, { id, email: id + '@example.test', displayName: id, rawToken: token });
+  }
+  await db.prepare("UPDATE auth_sessions SET expires_at = '2027-02-01T00:00:00Z'").run();
+  function request(token, plan, extraHeaders = {}) {
+    return new Request(origin + (plan ? '/api/billing/christmas' : '/api/auth/session'), {
+      headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: 'testerscan_session=' + token, ...extraHeaders },
+      method: plan ? 'POST' : 'GET',
+      body: plan ? JSON.stringify({ plan }) : undefined
+    });
+  }
+  const session = async token => (await (await worker.fetch(request(token), env)).json()).user;
+  const claim = (token, plan) => verify(request(token, plan));
+  const allowed = async (token, requiredPlan) =>
+    (await verifyPaidAccess(request(token), env, { requiredPlan })).allowed;
+  assert.equal((await session(first)).plan, 'free');
+  assert.equal(await allowed(first, 'pro'), false);
+  assert.equal((await claim('', 'max')).status, 401);
+  assert.equal((await claim(first, 'admin')).status, 400);
+  assert.equal((await worker.fetch(request(first, 'pro', { 'Sec-Fetch-Site': 'cross-site' }), env)).status, 403);
+  assert.equal((await worker.fetch(request(first, 'max'), { ...env, CHRISTMAS_OFFER: '' })).status, 404);
+  assert.equal(messages.length, 0);
+
+  assert.equal((await worker.fetch(request(first, 'pro'), env)).status, 403);
+  await verify(request(first, 'pro'), async (post, proof) => {
+    assert.equal((await post({ token: 'invalid' })).status, 403);
+    assert.equal((await post({ token: 'pro' })).status, 429);
+    assert.equal((await post({ ...proof, plan: 'max' })).status, 410);
+    assert.equal((await post({ ...proof, code: proof.code === '000000' ? '111111' : '000000' })).status, 400);
+    assert.equal((await session(first)).plan, 'free');
+    const results = await Promise.all([post(proof), post(proof)]);
+    assert.deepEqual(results.map(r => r.status).sort(), [200, 410]);
+  });
+  assert.equal((await session(first)).plan, 'pro');
+  assert.equal((await (await worker.fetch(request(first), { ...env, CHRISTMAS_OFFER: '' })).json()).user.plan, 'pro');
+  assert.equal(await allowed(first, 'pro'), true);
+  assert.equal(await allowed(first, 'max'), false);
+  assert.equal((await session(second)).plan, 'free');
+  assert.equal(await allowed(second, 'max'), false);
+  assert.equal((await claim(second, 'max')).status, 200);
+  assert.equal(await allowed(second, 'max'), true);
+  t.mock.timers.tick(3600000);
+  assert.equal((await claim(first, 'max')).status, 200);
+  await verify(request(first, 'pro'), async (post, proof) => {
+    t.mock.timers.tick(300000);
+    assert.equal((await post(proof)).status, 410);
+  });
+  const upgraded = await session(first);
+  assert.equal(upgraded.plan, 'max');
+  assert.equal(upgraded.planExpiresAt, '2027-01-15T12:00:00.000Z');
+  assert.deepEqual(messages.map(m => [m.to[0], m.subject]), [
+    ['a@example.test', 'Your TesterScan Pro Christmas pass is active'],
+    ['b@example.test', 'Your TesterScan Max Christmas pass is active'],
+    ['a@example.test', 'Your TesterScan Max Christmas pass is active']
+  ]);
+  assert.equal(new Set(messages.map(m => m.key)).size, 3);
+  for (const m of messages) {
+    assert.equal(m.url, 'https://api.resend.com/emails');
+    assert.match(m.text, /100% Christmas discount.*₱0.*2027.*Philippine time/);
+    assert.match(m.html, /₱0/);
+  }
+  assert.equal(await allowed(first, 'pro'), true);
+  assert.equal(await allowed(first, 'max'), true);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM payment_orders').get().n, 0);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM christmas_passes').get().n, 2);
+  await db.prepare("UPDATE users SET plan='pro', plan_expires_at='2099-01-01 00:00:00' WHERE id='b'").run();
+  t.mock.timers.setTime(Date.parse('2026-12-31T16:00:00Z'));
+  assert.equal((await claim(first, 'max')).status, 404);
+  assert.equal((await session(first)).plan, 'max');
+  t.mock.timers.setTime(Date.parse(upgraded.planExpiresAt));
+  assert.equal((await session(first)).plan, 'free');
+  assert.equal(await allowed(first, 'max'), false);
+  assert.equal((await session(second)).plan, 'pro');
+  assert.equal(await allowed(second, 'pro'), true);
+  assert.equal(await allowed(second, 'max'), false);
+});
+
+test('Christmas access on HTTPS follows the account across sessions without replacing a paid subscription', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-26T05:00:00Z') });
+  const db = createD1FromMigrations();
+  const origin = 'https://testerscan.me';
+  const env = { DB: db, ALLOWED_ORIGIN: origin, CHRISTMAS_OFFER: 'enabled' };
+  const token = 'a'.repeat(48);
+  const renewed = 'b'.repeat(48);
+  await seedSignedInUser(db, { id: 'paid', email: 'paid@example.test', displayName: 'Paid', rawToken: token });
+  await db.prepare("UPDATE users SET plan = 'max', plan_expires_at = '2099-01-01 00:00:00' WHERE id = 'paid'").run();
+  const verify = mockChristmasVerification(env);
+  function send(cookie, plan) {
+    const req = new Request('https://api.testerscan.me' + (plan ? '/api/billing/christmas' : '/api/auth/session'), {
+      headers: { Origin: origin, 'Content-Type': 'application/json', 'Sec-Fetch-Site': 'same-site', Cookie: '__Host-testerscan_session=' + cookie },
+      method: plan ? 'POST' : 'GET', body: plan ? JSON.stringify({ plan }) : undefined
+    });
+    return plan ? verify(req) : worker.fetch(req, env);
+  }
+  const { user } = await (await send(token, 'pro')).json();
+  assert.equal(user.plan, 'max');
+  assert.equal(user.planExpiresAt, '2099-01-01 00:00:00');
+  assert.equal(user.christmasExpiresAt, '2027-01-25T05:00:00.000Z');
+  await db.prepare("UPDATE auth_sessions SET revoked_at = ? WHERE user_id = 'paid'").bind(new Date().toISOString()).run();
+  assert.equal((await send(token, 'max')).status, 401);
+  await db.prepare("INSERT INTO auth_sessions (token_hash, user_id, expires_at) VALUES (?, 'paid', '2027-02-01T00:00:00Z')")
+    .bind(await sha256HexTest(renewed)).run();
+  assert.equal((await (await send(renewed)).json()).user.christmasExpiresAt, user.christmasExpiresAt);
+  assert.equal((await (await send(renewed, 'max')).json()).user.planExpiresAt, user.planExpiresAt);
+  assert.equal(db.sqlite.prepare('SELECT COUNT(*) AS n FROM payment_orders').get().n, 0);
+});
 
 test('per-user assessments are strictly isolated in D1 and track domains_scanned_count per account', async () => {
   const db = createD1FromMigrations();

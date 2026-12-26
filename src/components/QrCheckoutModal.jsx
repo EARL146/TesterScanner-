@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { christmasOffer } from '../lib/christmas';
+import { ChristmasClaimDialog } from './ChristmasOffer';
 import {
   AlertCircle, ArrowRight, Check, CheckCircle2, Copy, Loader2, Mail, QrCode, RefreshCw, ShieldCheck, X
 } from 'lucide-react';
@@ -40,7 +42,12 @@ async function copyToClipboard(text) {
   if (!ok) throw new Error('Clipboard unavailable.');
 }
 
-export default function QrCheckoutModal({
+export default function PlanCheckout(props) {
+  if (christmasOffer) return props.open ? <ChristmasClaimDialog {...props} /> : null;
+  return <QrCheckoutModal {...props} />;
+}
+
+function QrCheckoutModal({
   open,
   plan = 'pro',
   userEmail = '',

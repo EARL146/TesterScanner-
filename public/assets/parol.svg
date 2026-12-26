@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 180" fill="none">
+  <defs>
+    <radialGradient id="glow">
+      <stop stop-color="#ffce6b" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ffaf40" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="1" x2=".35" y2="0">
+      <stop stop-color="#fffce2"/>
+      <stop offset=".55" stop-color="#ffd277"/>
+      <stop offset="1" stop-color="#e1872e"/>
+    </linearGradient>
+    <g id="point" stroke="#ffde91" stroke-linejoin="round">
+      <path d="M0 0-13-18 0-45 13-18Z" fill="url(#gold)"/>
+      <path d="M0 0 0-45 13-18Z" fill="#b74b28" fill-opacity=".55"/>
+      <path d="M-7-17 0-34 7-17 0-8Z" fill="#fff4b7"/>
+      <path d="M0-12 4-19 0-28Z" fill="#ffbd54" stroke="none"/>
+    </g>
+    <g id="tail">
+      <path d="M34 119c1 15-14 21-12 40l5-6 3 11c-1-17 13-25 4-45Z" fill="#c84235"/>
+      <path d="M34 119c-4 16-17 18-18 31l5-4 1 6c2-13 12-16 12-33Z" fill="#ed9943"/>
+      <path d="M34 120c12 21-3 26 2 46l3-9 6 6c-8-19 6-23-11-43Z" fill="url(#gold)"/>
+      <path d="M34 120c6 16-10 23-8 41" stroke="#ffd57a"/>
+      <circle cx="34" cy="121" r="3" fill="#fff2af"/>
+    </g>
+    <path id="spark" d="M0-7 1-1 5 0 1 1 0 7-1 1-5 0-1-1Z" fill="#ffe6a9"/>
+  </defs>
+  <path stroke="#cb9e58" d="M60 0v43"/>
+  <circle cx="60" cy="25" r="2" fill="#ffda8c"/>
+  <circle cx="60" cy="36" r="3" fill="#df8b34"/>
+  <circle cx="60" cy="84" r="60" fill="url(#glow)"/>
+  <use href="#tail"/>
+  <use href="#tail" transform="translate(120) scale(-1 1)"/>
+  <g transform="translate(60 84)">
+    <circle r="40" fill="#341b10" fill-opacity=".42" stroke="#eeac54"/>
+    <circle r="36" stroke="#ffdd88" stroke-width="2.5" stroke-dasharray="1.5 4.15"/>
+    <circle r="31" stroke="#efaf57"/>
+    <use href="#point"/>
+    <use href="#point" transform="rotate(72)"/>
+    <use href="#point" transform="rotate(144)"/>
+    <use href="#point" transform="rotate(216)"/>
+    <use href="#point" transform="rotate(288)"/>
+    <circle r="12" fill="#ffe39a" stroke="#fff0c9"/>
+    <circle r="9" fill="#fffce0"/>
+  </g>
+  <use href="#spark" x="23" y="36"/>
+  <use href="#spark" x="105" y="113"/>
+  <use href="#spark" transform="translate(10 99) scale(.65)"/>
+  <use href="#spark" transform="translate(98 48) scale(.7)"/>
+  <circle cx="13" cy="48" r="1.3" fill="#ffc773"/>
+  <circle cx="87" cy="29" r="1.5" fill="#ffc773"/>
+  <circle cx="113" cy="94" r="1.2" fill="#ffc773"/>
+</svg>

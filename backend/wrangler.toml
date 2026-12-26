@@ -4,6 +4,7 @@ compatibility_date = "2024-11-01"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 
 [vars]
+CHRISTMAS_OFFER = "enabled"
 ALLOWED_ORIGIN = "https://testerscan.me"
 ADMIN_EMAIL = "earlypajo@gmail.com"
 MAIL_FROM = "TesterScan <noreply@testerscan.me>"

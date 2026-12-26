@@ -2,6 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { validateGmailAddress } from './contact.js';
 import { parseBoundedJson } from './http.js';
 import { checkRateLimit } from './redisRateLimit.js';
+import { withChristmasPass } from './christmas.js';
 
 const GOOGLE_ISSUERS = ['accounts.google.com', 'https://accounts.google.com'];
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
@@ -195,7 +196,7 @@ function randomToken() {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function generateSixDigitCode() {
+export function generateSixDigitCode() {
   const values = new Uint32Array(1);
   const limit = Math.floor(0x100000000 / 1_000_000) * 1_000_000;
   do {
@@ -233,7 +234,7 @@ function hexToBytes(hex) {
   return bytes;
 }
 
-async function hmacHex(secret, value) {
+export async function hmacHex(secret, value) {
   const key = await crypto.subtle.importKey(
     'raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']
   );
@@ -853,7 +854,7 @@ export async function handleGetAuthSession(request, env, corsHeaders = {}) {
     return jsonResponse({ success: false, error: 'Account storage is not configured yet.' }, 503, corsHeaders);
   }
   try {
-    const user = await getAuthenticatedUser(request, env);
+    const user = await withChristmasPass(await getAuthenticatedUser(request, env), env);
     const adminEmail = String(env.ADMIN_EMAIL || '').trim().toLowerCase();
     const isAdmin = Boolean(user && adminEmail && String(user.email || '').toLowerCase() === adminEmail);
     return jsonResponse({ success: true, authenticated: Boolean(user), user: user || null, isAdmin }, 200, corsHeaders);

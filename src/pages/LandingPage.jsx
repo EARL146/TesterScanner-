@@ -9,6 +9,7 @@ import { Link } from '../lib/router';
 import MacWorkspacePreview from '../components/MacWorkspacePreview';
 import LandingPricingSection from '../components/LandingPricingSection';
 import HeroMetricsBar from '../components/HeroMetricsBar';
+import { ChristmasOfferLink } from '../components/ChristmasOffer';
 
 const features = [
   {
@@ -237,6 +238,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
       <main>
         <section className="hero section-wrap" id="top">
           <div className="hero__copy">
+            <ChristmasOfferLink />
             <h1>See your website’s security <span>clearly.</span></h1>
             <p className="hero__subtitle">Start with a free configuration snapshot, then choose report-specific fixes or add a deeper frontend scan.</p>
             <div className="hero__actions">

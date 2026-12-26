@@ -1,5 +1,7 @@
 import React from 'react';
 import { Check } from 'lucide-react';
+import { christmasOffer } from '../lib/christmas';
+import { ChristmasLabel, ChristmasPrice } from './ChristmasOffer';
 
 const PLANS = [
   {
@@ -97,8 +99,9 @@ function renderCell(row, planId) {
   if (row.type === 'price') {
     return (
       <span className="pricing-matrix__price">
-        <strong>{value.amount}</strong>
-        <span>{value.suffix}</span>
+        {christmasOffer && planId !== 'free'
+          ? <ChristmasPrice original={value.amount} currency="$" />
+          : <><strong>{value.amount}</strong><span>{value.suffix}</span></>}
       </span>
     );
   }
@@ -120,9 +123,11 @@ export default function LandingPricingSection({ onSelectPlan }) {
   return (
     <section className="pricing-section section-wrap section-block" id="pricing" aria-labelledby="landing-pricing-title">
       <div className="section-heading">
-        <span className="section-kicker">Transparent plans</span>
+        {christmasOffer ? <ChristmasLabel /> : <span className="section-kicker">Transparent plans</span>}
         <h2 id="landing-pricing-title">Clear plans, <span>scale per domain.</span></h2>
-        <p>Start with a free public security snapshot. Upgrade per domain only when you want findings-specific server configs or a passive frontend JavaScript scan.</p>
+        <p>{christmasOffer
+          ? 'Sign in to claim Pro or Max free for 30 days. No payment or automatic renewal.'
+          : 'Start with a free public security snapshot. Upgrade per domain only when you want findings-specific server configs or a passive frontend JavaScript scan.'}</p>
       </div>
 
       <div className="pricing-matrix-shell">
@@ -197,7 +202,7 @@ export default function LandingPricingSection({ onSelectPlan }) {
                       className={`pricing-matrix__btn${plan.featured ? ' pricing-matrix__btn--featured' : ''}`}
                       onClick={() => onSelectPlan?.(plan.id)}
                     >
-                      {plan.cta}
+                      {christmasOffer && plan.id !== 'free' ? `Get ${plan.name} free` : plan.cta}
                     </button>
                   </td>
                 ))}
@@ -208,7 +213,9 @@ export default function LandingPricingSection({ onSelectPlan }) {
       </div>
 
       <p className="pricing-matrix-footnote">
-        Pro (₱58) and Max (₱290) unlock automatically for 30 days via GCash, Maya, or QR Ph. All checks remain strictly passive and read-only.
+        {christmasOffer
+          ? 'One Christmas pass per account. Moving from Pro to Max keeps the original expiry date.'
+          : 'Pro (₱58) and Max (₱290) unlock automatically for 30 days via GCash, Maya, or QR Ph. All checks remain strictly passive and read-only.'}
       </p>
     </section>
   );

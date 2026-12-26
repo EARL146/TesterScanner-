@@ -201,7 +201,7 @@ function localAssessmentApi() {
 
           const webResponse = await worker.fetch(
             webRequest,
-            { ...devVars, ALLOWED_ORIGIN: requestOrigin, DB: localDb, SCAN_LIMITS: kv, CONTACT_OTP_DO: contactDo },
+            { TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA', ...devVars, CHRISTMAS_OFFER: 'enabled', ALLOWED_ORIGIN: requestOrigin, DB: localDb, SCAN_LIMITS: kv, CONTACT_OTP_DO: contactDo },
             {}
           );
 
@@ -223,12 +223,28 @@ function localAssessmentApi() {
   };
 }
 
+// Serve the standalone pages at the same URLs used by the footer on static hosting.
+function localLegalPages() {
+  return {
+    name: 'testerscan-local-legal-pages',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.method === 'GET' || req.method === 'HEAD') {
+          req.url = req.url?.replace(/^\/(terms|privacy)\/?(?=\?|$)/, '/$1/index.html');
+        }
+        next();
+      });
+    }
+  };
+}
+
 function productionCspPlugin() {
   const csp = [
     "default-src 'self'",
-    "script-src 'self' https://accounts.google.com/gsi/client https://static.cloudflareinsights.com",
+    "script-src 'self' https://accounts.google.com/gsi/client https://static.cloudflareinsights.com https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
-    "frame-src https://accounts.google.com/gsi/",
+    "frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://*.tiktokcdn.com https://*.tiktokcdn-us.com",
     "connect-src 'self' https: https://accounts.google.com/gsi/",
@@ -338,7 +354,7 @@ export default defineConfig(async ({ command, mode }) => {
   const isLocalApiInBuild = command === 'build' && /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/i.test(effectiveApiUrl.trim());
 
   return {
-    plugins: [react(), localAssessmentApi(), productionCspPlugin()],
+    plugins: [react(), localLegalPages(), localAssessmentApi(), productionCspPlugin()],
     base: '/',
     ...(isLocalApiInBuild ? {
       define: {

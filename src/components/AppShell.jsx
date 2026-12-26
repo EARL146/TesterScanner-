@@ -7,6 +7,7 @@ import {
 import { Link, useRouter } from '../lib/router';
 import { signOutFromAccount } from '../services/securityApi';
 import Brand from './Brand';
+import { ChristmasOfferLink } from './ChristmasOffer';
 
 const navigation = [
   { label: 'Overview', path: '/dashboard', icon: Gauge },
@@ -224,7 +225,10 @@ export function AppShell({ children, user = null, onSignedOut }) {
           <button className="mobile-menu-button" aria-label="Open navigation" onClick={() => setMenuOpen(true)}><Menu size={19} /></button>
           <div className="mobile-brand"><Brand compact onClick={(event) => { event.preventDefault(); navigate('/'); }} /></div>
           <div className="topbar-breadcrumb"><span>Workspace</span><span>/</span><b>{breadcrumbTitle}</b></div>
-          <div className="topbar-actions"><ProfileMenu key={user?.avatarUrl || user?.email || 'anonymous'} user={user} appearance={appearance} theme={effectiveTheme} onAppearanceChange={setAppearance} onSignedOut={onSignedOut} /></div>
+          <div className="topbar-actions">
+            {path !== '/plans' && <ChristmasOfferLink workspace />}
+            <ProfileMenu key={user?.avatarUrl || user?.email || 'anonymous'} user={user} appearance={appearance} theme={effectiveTheme} onAppearanceChange={setAppearance} onSignedOut={onSignedOut} />
+          </div>
         </header>
         <main className="app-content" id="app-content">{children}</main>
         <footer className="app-footer"><span><button className="footer-methodology-link" type="button" onClick={() => setMethodologyOpen(true)}>TesterScan · Methodology</button></span><span>Authorized targets only <span className="footer-separator">·</span> Reports stored in this browser <span className="footer-separator">·</span> <Link className="footer-contact-link" to="/workspace/contact">Contact Us</Link></span></footer>

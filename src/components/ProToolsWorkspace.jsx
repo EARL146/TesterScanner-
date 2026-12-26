@@ -14,6 +14,8 @@ import {
 } from '../services/securityApi';
 import { buildRemediationSnippets } from '../services/remediationBuilder';
 import SecretExposureSection from './SecretExposureSection';
+import { christmasOffer } from '../lib/christmas';
+import { ChristmasPrice } from './ChristmasOffer';
 
 function writeClipboard(value) {
   if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
@@ -283,12 +285,12 @@ export default function ProToolsWorkspace({
 
         {activeTier === 'pro' && <section className="pro-max-upgrade-card">
           <div className="pro-max-upgrade-card__heading"><b>MAX · FULL AUDIT + ZIP BUNDLE</b><span>UPGRADE</span></div>
-          <div className="pro-max-upgrade-card__price"><strong>₱290</strong><small>~$5 USD · 30 days</small></div>
+          <div className="pro-max-upgrade-card__price">{christmasOffer ? <ChristmasPrice original="₱290" /> : <><strong>₱290</strong><small>~$5 USD · 30 days</small></>}</div>
           <p>Unlock 0–100 Executive Score, multi-route &amp; .js.map audit, TLS/SSL, SPF/DKIM/DMARC, CI/CD guardrails, verify-headers.sh, and the .zip remediation bundle.</p>
           <button type="button" className="button button--primary" onClick={() => onStartCheckout?.('max')} disabled={isProcessingPay}>
             {isProcessingPay && requestedTier === 'max' ? <><Loader2 size={14} className="spin" /> {statusNote || 'Opening checkout…'}</> : <>Upgrade to Max <ArrowUpRight size={15} /></>}
           </button>
-          <small className="pro-max-upgrade-card__note">Pay via GCash, Maya, or QR Ph for instant Max unlock.</small>
+          <small className="pro-max-upgrade-card__note">{christmasOffer ? 'Your Christmas pass keeps its original expiry date.' : 'Pay via GCash, Maya, or QR Ph for instant Max unlock.'}</small>
         </section>}
       </aside>
 

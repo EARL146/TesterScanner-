@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { describePlanUnavailable, runMaxAudit, runSecretScan } from '../services/securityApi';
 import MaxScanDashboard from './MaxScanDashboard';
+import { christmasOffer } from '../lib/christmas';
+import { ChristmasPrice } from './ChristmasOffer';
 
 const PRO_BENEFITS = [
   'Passive inspection of public, same-origin JavaScript bundles',
@@ -199,7 +201,7 @@ export default function SecretExposureSection({
 
           <div className="secret-plan-options" aria-label="Monthly plans">
             {!isProActive && <article className={`secret-plan-option${requestedTier === 'pro' ? ' is-selected' : ''}`}>
-              <div className="secret-plan-option__head"><div><span>PRO · REMEDIATION</span><strong>$1 <small>USD / month</small></strong></div>{receiptVerified && <BadgeCheck size={17} />}</div>
+              <div className="secret-plan-option__head"><div><span>PRO · REMEDIATION</span>{christmasOffer ? <ChristmasPrice original="₱58" /> : <strong>$1 <small>USD / month</small></strong>}</div>{receiptVerified && <BadgeCheck size={17} />}</div>
               <p>Five platform configs, CAA/CSP guidance, Markdown report, and AI fix prompt.</p>
               <button
                 type="button"
@@ -213,7 +215,7 @@ export default function SecretExposureSection({
             </article>}
 
             <article className={`secret-plan-option secret-plan-option--max${requestedTier === 'max' ? ' is-selected' : ''}`}>
-              <div className="secret-plan-option__head"><div><span>MAX · PRO + FRONTEND SCAN</span><strong>₱290 <small>~$5 USD · 30 days</small></strong></div><Sparkles size={17} /></div>
+              <div className="secret-plan-option__head"><div><span>MAX · PRO + FRONTEND SCAN</span>{christmasOffer ? <ChristmasPrice original="₱290" /> : <strong>₱290 <small>~$5 USD · 30 days</small></strong>}</div><Sparkles size={17} /></div>
               <p>Everything in Pro, plus the public JavaScript API and secret scan.</p>
               <button
                 type="button"
@@ -225,7 +227,7 @@ export default function SecretExposureSection({
               </button>
             </article>
 
-            <small className="secret-plan-options__note">30-day access · GCash, Maya &amp; QR Ph instant verification</small>
+            <small className="secret-plan-options__note">{christmasOffer ? '100% Christmas Discount · No payment required' : '30-day access · GCash, Maya & QR Ph instant verification'}</small>
 
             {payError && (
               <div className="form-error remediation-error" role="alert">

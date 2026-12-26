@@ -1,0 +1,27 @@
+/* Shared by the public information pages and standalone legal documents. */
+@media screen {
+  .is-christmas :is(.ed-brand, .ed-main) {
+    position: relative;
+  }
+
+  .is-christmas .ed-brand::after {
+    content: '';
+    position: absolute;
+    top: -30%;
+    left: -4px;
+    height: 56%;
+    aspect-ratio: 80 / 52;
+    background: url('/assets/santa-hat.svg') center / contain no-repeat;
+    pointer-events: none;
+  }
+
+  .is-christmas .ed-main::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 44px;
+    background: url('/assets/christmas-lights.svg') center top / clamp(196px, 25vw, 340px) auto repeat-x;
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    pointer-events: none;
+  }
+}

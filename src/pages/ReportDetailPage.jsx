@@ -116,6 +116,7 @@ export default function ReportDetailPage({
           onReportEnriched={handleReportEnriched}
         />
         <QrCheckoutModal
+          user={user}
           open={Boolean(checkoutPlan)}
           plan={checkoutPlan || 'max'}
           userEmail={user?.email || activePlanMeta?.email || ''}
@@ -136,6 +137,7 @@ export default function ReportDetailPage({
         onStartCheckout={handleStartCheckout}
       />
       <QrCheckoutModal
+        user={user}
         open={Boolean(checkoutPlan)}
         plan={checkoutPlan || 'pro'}
         userEmail={user?.email || activePlanMeta?.email || ''}

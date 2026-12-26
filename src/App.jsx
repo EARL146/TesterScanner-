@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from './lib/router';
+import { christmasOffer, rememberChristmasPlan, selectedChristmasPlan } from './lib/christmas';
 import {
   assessWebsite,
   clearLegacySharedHistory,
@@ -85,6 +86,12 @@ export default function App() {
   useEffect(() => {
     if (!isWorkspaceRoute) return undefined;
     let active = true;
+    function requireSignIn() {
+      if (christmasOffer && path === '/plans' && !selectedChristmasPlan()) rememberChristmasPlan('plans');
+      setUserDomainsScanned(0);
+      setReports([]);
+      navigate('/login', { replace: true });
+    }
     fetchAuthSession()
       .then((session) => {
         if (!active) return;
@@ -93,12 +100,8 @@ export default function App() {
           : null;
         setAccountUser(nextUser);
         setAuthResolved(true);
-        if (!nextUser) {
-          setUserDomainsScanned(0);
-          setReports([]);
-          navigate('/login', { replace: true });
-          return;
-        }
+        if (!nextUser) return requireSignIn();
+        if (selectedChristmasPlan() && path !== '/plans') navigate('/plans', { replace: true });
         setUserDomainsScanned(Math.max(0, Number(nextUser.domainsScannedCount || 0)));
         setReports(readAssessments(nextUser.id));
         fetchUserAssessments()
@@ -116,9 +119,7 @@ export default function App() {
         if (!active) return;
         setAccountUser(null);
         setAuthResolved(true);
-        setUserDomainsScanned(0);
-        setReports([]);
-        navigate('/login', { replace: true });
+        requireSignIn();
       });
     return () => { active = false; };
   }, [isWorkspaceRoute, navigate]);
@@ -188,6 +189,11 @@ export default function App() {
   }, [activePlan, accountUser, matchingPaidEntitlement]);
 
   function handlePlanUnlocked(unlockData) {
+    if (unlockData.christmasUser) {
+      const account = unlockData.christmasUser;
+      setAccountUser(current => current?.id === account.id ? { ...current, ...account } : current);
+      return;
+    }
     const savedRecord = savePaidEntitlement(unlockData);
     if (savedRecord) setPaidEntitlement(savedRecord);
     fetchAuthSession()
@@ -200,6 +206,7 @@ export default function App() {
   }
 
   function handleSignedOut() {
+    rememberChristmasPlan('');
     const previousScope = accountUser?.id || 'guest';
     removeAssessments(previousScope);
     clearLegacySharedHistory();
@@ -290,7 +297,8 @@ export default function App() {
     navigate('/login');
   }
 
-  function selectLandingPlan() {
+  function selectLandingPlan(plan) {
+    if (christmasOffer) rememberChristmasPlan(plan);
     setShowIntro(false);
     navigate('/login');
   }

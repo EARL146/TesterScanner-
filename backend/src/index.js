@@ -20,6 +20,7 @@ import {
   handleAdminResolveUnclaimedPayment,
   handleBillingConfig,
   handleClaimReference,
+  handleChristmasPass,
   handleCreateOrder,
   handleOrderStatus,
   handleSmsWebhook
@@ -206,6 +207,8 @@ export default {
         response = await handleAdminResolveUnclaimedPayment(request, env, corsHeaders);
       } else if (url.pathname === '/api/billing/config' && request.method === 'GET') {
         response = handleBillingConfig(env, corsHeaders);
+      } else if (url.pathname === '/api/billing/christmas' && request.method === 'POST') {
+        response = await handleChristmasPass(request, env, corsHeaders, ctx);
       } else if (url.pathname === '/api/create-order' && request.method === 'POST') {
         response = await handleCreateOrder(request, env, corsHeaders);
       } else if (url.pathname === '/api/sms-webhook' && request.method === 'POST') {
