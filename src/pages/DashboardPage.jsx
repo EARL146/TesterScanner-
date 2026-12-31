@@ -3,6 +3,7 @@ import React, { useEffect, useMemo } from 'react';
 import { Activity, ArrowRight, Globe2, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { Link } from '../lib/router';
 import PromoPreference from '../components/PromoPreference';
+import NewYearGreeting from '../components/NewYearGreeting';
 import AssessmentForm from '../components/AssessmentForm';
 import { EmptyState } from '../components/AppShell';
 import { formatDate, riskTone } from '../services/securityApi';
@@ -33,6 +34,7 @@ export default function DashboardPage({ reports, onAssess, isScanning, scanError
   const lastRun = reports[0]?.assessedAt ? formatDate(reports[0].assessedAt) : 'No completed assessment';
 
   return <>
+    <NewYearGreeting />
     <section className="assessment-panel" id="new-assessment">
       <div className="assessment-panel__art" aria-hidden="true"><Artwork src="/assets/testerscan-dashboard-architecture.webp" alt="" /></div>
       <div className="assessment-panel__intro"><div><span className="section-kicker">NEW ASSESSMENT</span><h2>Check a website</h2><p>Review its public HTTPS, security headers, and DNS configuration.</p></div></div>

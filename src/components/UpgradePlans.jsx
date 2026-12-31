@@ -20,7 +20,7 @@ const PRO_FEATURES = [
   'Copy-ready AI fix prompt'
 ];
 
-const MAX_FEATURES = [
+const maxFeatures = () => [
   christmasOffer ? 'Includes full access to Pro' : 'Includes full access to the ₱58 ($1) Pro plan',
   'Passive inspection of public, same-origin JavaScript bundles',
   'API routes, client settings, and recognizable key or token patterns',
@@ -195,7 +195,7 @@ export default function UpgradePlans({
             {!christmasOffer && <p className="upgrade-plan-card__action-note">Pay via GCash, Maya, or QR Ph · Instant 30-day Max access.</p>}
             <div className="upgrade-plan-card__divider" />
             <span className="upgrade-plan-card__includes">MAX · FULL BUNDLE</span>
-            <PlanFeatures items={MAX_FEATURES} />
+            <PlanFeatures items={maxFeatures()} />
           </article>
         </div>
       </section>

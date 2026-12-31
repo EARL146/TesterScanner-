@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 480 90" fill="none">
+  <defs>
+    <pattern id="windows" width="7" height="9" patternUnits="userSpaceOnUse">
+      <path d="M1 1h1m2 4h1M1 7h1" stroke="#ffd399" opacity=".58"/>
+    </pattern>
+    <path id="block" d="M0 89V64H9V53h14v15h7V58h9V45h5V29h3V19h11v10h3v14h5v28h7V54h15V33h4V21h9v-9h3v9h10v12h4v33h10V50h9V38h19v34h5V58h14V48h7v15h27V34h4V26h11v8h4v29h15v9h32V58h11v9h25V53h11V34h9v12h13v19h8V54h4V41h12V29h2v12h7v24h12V48h22v19h11V53h7V43h10v21h18V53h7v15h16v21Z"/>
+    <g id="spokes">
+      <path d="M0-32v64M-32 0h64"/><circle cy="-32" r="1.6"/><circle cy="32" r="1.6"/><circle cx="32" r="1.6"/><circle cx="-32" r="1.6"/>
+    </g>
+  </defs>
+  <g fill="#e8bb7e" opacity=".18">
+    <use xlink:href="#block" transform="translate(-12 10) scale(.93 .72)"/>
+    <use xlink:href="#block" transform="translate(21 17) scale(.88 .7)"/>
+  </g>
+  <g stroke="#eac788" stroke-width=".8" opacity=".84">
+    <use xlink:href="#block" fill="#110f10"/>
+    <use xlink:href="#block" fill="url(#windows)"/>
+    <path d="M103 12V0M52 19V6m166 20V11m-46 37V30m191 11V20M95 34v55m16-55v55M53 29v60m99-50v50m179-43v43"/>
+    <g transform="translate(268 53)" fill="#17151a">
+      <circle r="32"/><circle r="28" stroke-width=".4"/>
+      <g stroke-width=".52">
+        <use xlink:href="#spokes"/><use xlink:href="#spokes" transform="rotate(15)"/>
+        <use xlink:href="#spokes" transform="rotate(30)"/><use xlink:href="#spokes" transform="rotate(45)"/>
+        <use xlink:href="#spokes" transform="rotate(60)"/><use xlink:href="#spokes" transform="rotate(75)"/>
+      </g>
+      <path d="M254 89 268 53 282 89" transform="translate(-268 -53)" fill="none" stroke-width="2"/>
+      <circle r="3" fill="#fdd58f"/>
+    </g>
+  </g>
+  <path d="M0 89h480" stroke="#c39353"/>
+</svg>

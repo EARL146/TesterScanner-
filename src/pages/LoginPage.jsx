@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, LockKeyhole, Mail, ShieldCheck } from 'lucide-react';
 import { Link, useRouter } from '../lib/router';
+import NewYearGreeting from '../components/NewYearGreeting';
 import {
   fetchAuthSession,
   GOOGLE_CLIENT_ID,
@@ -320,6 +321,7 @@ export default function LoginPage() {
       <div className="login-layout">
         <section className="login-card login-card--reference" aria-labelledby="login-title">
           <div className="login-card__glow" aria-hidden="true" />
+          <NewYearGreeting />
 
           <Link className="login-card__brand" to="/" aria-label="TesterScan home">
             <span className="login-card__brand-emblem">

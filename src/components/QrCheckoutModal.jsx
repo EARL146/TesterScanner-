@@ -43,6 +43,14 @@ async function copyToClipboard(text) {
 }
 
 export default function PlanCheckout(props) {
+  // An expiring free claim must never turn into an automatic QR order.
+  const previousOffer = useRef(christmasOffer);
+  const changedWhileOpen = props.open && previousOffer.current !== christmasOffer;
+  useEffect(() => {
+    if (changedWhileOpen) props.onClose();
+    else previousOffer.current = christmasOffer;
+  }, [changedWhileOpen, props.onClose, christmasOffer]);
+  if (changedWhileOpen) return null;
   if (christmasOffer) return props.open ? <ChristmasClaimDialog {...props} /> : null;
   return <QrCheckoutModal {...props} />;
 }

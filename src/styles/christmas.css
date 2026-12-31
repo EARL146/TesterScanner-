@@ -184,17 +184,17 @@
   .hero__copy .christmas-offer { margin: clamp(20px, 3vw, 36px) 0 17px; }
   .topbar-actions .christmas-offer { font-size: 11px; }
 
-  .is-christmas :is(.pricing-matrix .pricing-matrix__price, .upgrade-plan-card__price) s + strong {
+  .has-christmas-offer :is(.pricing-matrix .pricing-matrix__price, .upgrade-plan-card__price) s + strong {
     color: #ffda96;
   }
 
   .pricing-matrix__price:has(s) { white-space: normal; }
-  .is-christmas :is(.pricing-matrix__price, .upgrade-plan-card__price) s {
+  .has-christmas-offer :is(.pricing-matrix__price, .upgrade-plan-card__price) s {
     opacity: .72;
     font-size: .95em;
   }
 
-  .is-christmas [data-theme="light"] .upgrade-plan-card__price s + strong {
+  .has-christmas-offer [data-theme="light"] .upgrade-plan-card__price s + strong {
     color: #894713;
   }
 
@@ -217,7 +217,7 @@
   #christmas-check button { background: none; border: 0; color: #ffda96; cursor: pointer; }
   .christmas-preview .button:disabled { opacity: .55; }
   .christmas-preview > svg { margin: 0 auto; color: #ffd895; }
-  .is-christmas .christmas-preview h3 { margin: 14px 0 0; color: #fff; font-size: 20px; }
+  .has-christmas-offer .christmas-preview h3 { margin: 14px 0 0; color: #fff; font-size: 20px; }
   .christmas-preview p { margin: 8px 0 16px; font-size: 13px; font-weight: 400; color: #ccc8bf; }
   .christmas-preview strong { font-size: 29px; color: #ffda96; }
   .christmas-preview small { font-size: 13px; }

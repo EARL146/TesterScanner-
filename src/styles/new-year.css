@@ -1,0 +1,180 @@
+/* The illustration stays in its own strip, clear of the form, artwork and navigation. */
+@media screen {
+  .new-year {
+    --strip: 88px;
+    --city: 62%;
+    isolation: isolate;
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: var(--strip);
+    overflow: hidden;
+    color: #ffebc6;
+    background:
+      radial-gradient(ellipse 30% 120% at 50% 124%, #ca8d3436, transparent),
+      linear-gradient(105deg, #111016, #111014 31%, #151313 52%, #111115 71%, #0e1018);
+    box-shadow: inset 0 -1px #e5b56840, inset 0 1px #e5b5681f;
+  }
+  .new-year::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: .8;
+    background:
+      radial-gradient(1px 1px at 18% 28%, #fff2cd, transparent) 0 0 / 123px 72px,
+      radial-gradient(1.4px 1.4px at 42% 67%, #e6b76a, transparent) 0 0 / 163px 51px,
+      radial-gradient(2px 2px at 81% 37%, #ffdc9d, transparent) 0 0 / 247px 109px;
+    mask-image: linear-gradient(90deg, black 22%, transparent 45% 55%, black 78%);
+  }
+  .new-year__sky {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 38%;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .new-year__sky--right { left: auto; right: 0; transform: scaleX(-1); }
+  .new-year__sky::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--city);
+    background: url('/assets/new-year-skyline.svg') left bottom / auto 100% repeat-x;
+    mask-image: linear-gradient(to right, #000, #000 45%, transparent 92%);
+    opacity: .76;
+  }
+  .new-year__burst {
+    --size: calc(var(--strip) * 1.25);
+    position: absolute;
+    width: var(--size);
+    height: var(--size);
+    top: calc(var(--strip) * .38 - var(--size) / 2);
+    left: calc(38% - var(--size) / 2);
+    background: url('/assets/new-year-firework.svg') center / contain no-repeat;
+  }
+  .new-year__burst--small {
+    --size: calc(var(--strip) * .72);
+    top: 15%;
+    left: 54%;
+    opacity: .92;
+    filter: hue-rotate(-16deg);
+  }
+  .new-year__sky--right .new-year__burst:not(.new-year__burst--small) {
+    left: calc(48% - var(--size) / 2);
+    top: -17%;
+  }
+  .new-year__sky--right .new-year__burst--small { left: 18%; top: -4%; }
+  .new-year__message {
+    display: flex;
+    gap: .36em;
+    align-items: baseline;
+    white-space: nowrap;
+    font: italic clamp(30px, 2.9vw, 46px)/1 Georgia, 'Times New Roman', serif;
+    color: inherit;
+    letter-spacing: -.035em;
+    text-shadow: 0 1px 20px #f6be5f33;
+  }
+  .new-year__message, .new-year__message > * { transition: none; }
+  .new-year__message::before, .new-year__message::after {
+    content: '';
+    align-self: center;
+    width: clamp(32px, 5vw, 92px);
+    height: 13px;
+    background:
+      linear-gradient(90deg, transparent, #fbd394) left center / calc(100% - 17px) 1px no-repeat,
+      radial-gradient(ellipse closest-side, #fff6cc 0%, #f8b24f 40%, transparent 65%) right 5px center / 4px 100% no-repeat,
+      radial-gradient(ellipse closest-side, #ffedbf, transparent 84%) right center / 14px 4px no-repeat;
+  }
+  .new-year__message::after { transform: scaleX(-1); }
+  .new-year__message strong {
+    font: normal 1.22em/.9 'Times New Roman', serif;
+    letter-spacing: -.055em;
+    background: linear-gradient(#fff5ca 20%, #ffd892 51%, #db974b 98%);
+    background-clip: text;
+    color: transparent;
+    padding-right: .06em;
+  }
+  .landing-page .new-year { --strip: clamp(80px, 11svh, 112px); }
+  .is-new-year .hero {
+    min-height: calc(100svh - 68px - clamp(80px, 11svh, 112px));
+  }
+  .is-new-year .hero-art__image { max-height: min(680px, calc(89svh - 146px)); }
+  .is-new-year .hero__copy .christmas-offer { margin-top: 0; }
+  .app-content > .new-year {
+    --strip: 82px;
+    margin: 0 0 16px;
+    border-radius: 12px;
+    border: 1px solid #dbb47845;
+    box-shadow: none;
+    container-type: inline-size;
+  }
+  .app-content .new-year__message { font-size: clamp(22px, 3.1cqw, 36px); }
+  .app-content > .new-year ~ .promo-preference { margin-bottom: 16px; }
+  .new-year-mini {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #f3d29c;
+    font-weight: 600;
+  }
+  [data-theme="light"] .new-year-mini { color: #794918; }
+  .login-card > .new-year {
+    --strip: 68px;
+    margin: -32px -30px 24px;
+  }
+  .login-card .new-year__message { font-size: 22px; }
+  .login-card .new-year__sky { width: 21%; }
+  .login-card .new-year__burst--small { display: none; }
+  .login-card .new-year__message::before,
+  .login-card .new-year__message::after { display: none; }
+  .login-card .new-year__sky::after { height: 30%; }
+  .login-card .new-year__burst { --size: 56px; }
+}
+@media screen and (max-width: 960px) {
+  .new-year__message::before, .new-year__message::after, .new-year__burst--small { display: none; }
+  .new-year__sky { width: 34%; }
+  .new-year { --city: 44%; }
+}
+@media screen and (max-width: 760px) {
+  .is-new-year .hero { min-height: calc(100svh - 64px - 72px); }
+  .is-new-year .hero-art__image { max-height: none; }
+  .landing-page .new-year, .app-content > .new-year {
+    --strip: 72px;
+    --city: 33%;
+  }
+  .new-year__sky { width: 20%; }
+  .new-year__burst { --size: min(14vw, 64px); }
+  .new-year__sky--right .new-year__burst:not(.new-year__burst--small) { top: 6%; left: calc(38% - var(--size) / 2); }
+  .new-year__message, .app-content .new-year__message { font-size: clamp(20px, 5.8vw, 27px); }
+  .new-year-mini { display: none; }
+}
+@media screen and (max-width: 480px) {
+  .login-card > .new-year { margin: -26px -20px 20px; }
+}
+@media screen and (max-width: 380px) {
+  .new-year__burst, .login-card .new-year__burst { --size: 44px; }
+  .login-card .new-year__message { font-size: 19px; }
+}
+@media screen and (max-width: 360px) {
+  .login-card > .new-year { margin: -22px -16px 18px; }
+}
+@media (forced-colors: active) {
+  .new-year__message strong { color: CanvasText; }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .is-new-year:not(:has(.intro-splash)) .new-year__burst {
+    animation: new-year-bloom 1.4s cubic-bezier(.16,.75,.32,1) backwards;
+  }
+  .is-new-year:not(:has(.intro-splash)) .new-year__burst--small { animation-delay: .65s; }
+  .is-new-year:not(:has(.intro-splash)) .new-year__sky--right .new-year__burst { animation-delay: .34s; }
+  .is-new-year:not(:has(.intro-splash)) .new-year__sky--right .new-year__burst--small { animation-delay: 1s; }
+  @keyframes new-year-bloom {
+    from { transform: scale(.07); opacity: 0; }
+    30% { opacity: 1; filter: brightness(1.7); }
+  }
+}
+@media print {
+  .new-year, .new-year-mini { display: none; }
+}

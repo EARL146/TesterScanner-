@@ -8,6 +8,8 @@ import { Link, useRouter } from '../lib/router';
 import { signOutFromAccount } from '../services/securityApi';
 import Brand from './Brand';
 import { ChristmasOfferLink } from './ChristmasOffer';
+import NewYearGreeting from './NewYearGreeting';
+import { christmasOffer } from '../lib/christmas';
 
 const navigation = [
   { label: 'Overview', path: '/dashboard', icon: Gauge },
@@ -226,6 +228,7 @@ export function AppShell({ children, user = null, onSignedOut }) {
           <div className="mobile-brand"><Brand compact onClick={(event) => { event.preventDefault(); navigate('/'); }} /></div>
           <div className="topbar-breadcrumb"><span>Workspace</span><span>/</span><b>{breadcrumbTitle}</b></div>
           <div className="topbar-actions">
+            {path !== '/dashboard' && (!christmasOffer || path === '/plans') && <NewYearGreeting compact />}
             {path !== '/plans' && <ChristmasOfferLink workspace />}
             <ProfileMenu key={user?.avatarUrl || user?.email || 'anonymous'} user={user} appearance={appearance} theme={effectiveTheme} onAppearanceChange={setAppearance} onSignedOut={onSignedOut} />
           </div>

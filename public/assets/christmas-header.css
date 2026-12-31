@@ -1,5 +1,16 @@
 /* Shared by the public information pages and standalone legal documents. */
 @media screen {
+  .is-new-year .ed-main { position: relative; }
+  .is-new-year .ed-main::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 86px;
+    pointer-events: none;
+    background: url('/assets/new-year-firework.svg') right 2% top -12px / 100px no-repeat;
+    opacity: .8;
+  }
+
   .is-christmas :is(.ed-brand, .ed-main) {
     position: relative;
   }

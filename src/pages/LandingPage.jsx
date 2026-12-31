@@ -10,6 +10,7 @@ import MacWorkspacePreview from '../components/MacWorkspacePreview';
 import LandingPricingSection from '../components/LandingPricingSection';
 import HeroMetricsBar from '../components/HeroMetricsBar';
 import { ChristmasOfferLink } from '../components/ChristmasOffer';
+import NewYearGreeting from '../components/NewYearGreeting';
 
 const features = [
   {
@@ -236,6 +237,7 @@ export default function LandingPage({ onOpenWorkspace, onSelectPlan, metricsRead
       )}
 
       <main>
+        <NewYearGreeting />
         <section className="hero section-wrap" id="top">
           <div className="hero__copy">
             <ChristmasOfferLink />
